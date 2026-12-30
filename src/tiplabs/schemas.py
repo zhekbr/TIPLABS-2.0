@@ -48,6 +48,20 @@ PerfilCanal = Literal["US", "BR"]
 MoedaCanal = Literal["USD", "BRL"]
 ConcretudeTema = Literal["fisico", "abstrato"]
 ChapterKind = Literal["hook", "conteudo", "fechamento"]
+ClaimVerificationStatus = Literal[
+    "pending",
+    "verified",
+    "failed_fetch",
+    "quote_not_found",
+    "doi_mismatch",
+]
+AssetOriginKind = Literal[
+    "real_footage",
+    "real_photo",
+    "real_document",
+    "page_screenshot",
+    "illustration",
+]
 
 
 class Fonte(BaseModel):
@@ -104,6 +118,24 @@ class HighlightBox(BaseModel):
     text: str = ""
 
 
+class Claim(BaseModel):
+    """Claim verificável do dossiê (Fase 1 — anti-fonte-falsa)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    claim_id: str = Field(..., min_length=1)
+    afirmacao: str = Field(..., min_length=1)
+    valor: Optional[float] = None
+    unidade_moeda: str = ""
+    fonte: Fonte
+    trecho_literal: str = Field(..., min_length=1)
+    capturado_em: str = ""
+    status_verificacao: ClaimVerificationStatus = "pending"
+    metodo_verificacao: str = ""
+    erro_verificacao: Optional[str] = None
+    http_status: Optional[int] = None
+
+
 class MediaCandidate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -115,7 +147,11 @@ class MediaCandidate(BaseModel):
     licenca: LicencaMidia = "licenciado"
     start_s: Optional[float] = Field(default=None, ge=0.0)
     end_s: Optional[float] = Field(default=None, ge=0.0)
+    width: Optional[int] = Field(default=None, ge=0)
+    height: Optional[int] = Field(default=None, ge=0)
     score: float = Field(default=0.0, ge=0.0, le=1.0)
+    openclip_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    claim_id: Optional[str] = None
     reason: str = ""
     thumbnail_path: str = ""
 
@@ -206,6 +242,13 @@ class BeatMedia(BaseModel):
     selected_candidate_id: Optional[str] = None
     visual_props: Optional[BeatVisualProps] = None
     visual_events_ms: list[int] = Field(default_factory=list)
+    claim_id: Optional[str] = None
+    openclip_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    perceptual_hash: Optional[str] = None
+    asset_origin_kind: Optional[AssetOriginKind] = None
+    is_illustration: bool = False
+    screenshot_url: str = ""
+    screenshot_captured_at: str = ""
 
 
 class BeatAudio(BaseModel):
@@ -236,6 +279,7 @@ class Beat(BaseModel):
     audio: BeatAudio = Field(default_factory=BeatAudio)
 
     # Metadados narrativos auxiliares para validação estrutural
+    claim_id: Optional[str] = None
     is_central_question: bool = False
     is_reversal: bool = False
     is_cta_bridge: bool = False
@@ -268,6 +312,7 @@ class VideoScript(BaseModel):
     moeda: Optional[MoedaCanal] = None
     concretude: ConcretudeTema = "fisico"
     hook_questions: list[HookQuestion] = Field(default_factory=list)
+    claims: list[Claim] = Field(default_factory=list)
     central_questions_timestamp_s: Optional[float] = Field(default=None, ge=0.0)
     chapters: list[Chapter] = Field(default_factory=list)
 

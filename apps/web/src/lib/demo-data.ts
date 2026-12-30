@@ -1,60 +1,25 @@
 import type { Dossier, TimelineAudioManifest, ValidationResult, VideoScript } from "./types";
 
 export const DEMO_DOSSIER: Dossier = {
-  tema: "Fraude de rotulagem de peixes nos EUA",
-  idioma: "pt-BR",
-  perfil: "BR",
+  tema: "US Eyewear Industry Vertical Integration",
+  idioma: "en-US",
+  perfil: "US",
   concretude: "fisico",
   fatos: [
     {
       fact_id: "f_01",
-      resumo: "33% das amostras de peixe testadas nos EUA estavam rotuladas errado.",
-      numero_chave: "33%",
+      resumo: "EssilorLuxottica controls major eyewear retail chains, lens manufacturing, and insurance.",
+      numero_chave: "FTC Review",
       fonte: {
-        nome: "Oceana National Seafood Fraud Study",
-        data: "2024-03-15",
-        url_ou_doi: "https://oceana.org/reports/seafood-fraud-2024",
-      },
-    },
-    {
-      fact_id: "f_02",
-      resumo: "Processo federal do DOJ aponta troca de rótulos em 18 toneladas de filé.",
-      numero_chave: "18 toneladas",
-      fonte: {
-        nome: "US Department of Justice — Case 24-CR-109",
-        data: "2025-01-10",
-        url_ou_doi: "https://www.justice.gov/opa/pr/acme-seafood-2025",
+        nome: "Federal Trade Commission — Essilor/Luxottica Closing Statement",
+        data: "2018-03-01",
+        url_ou_doi: "https://www.ftc.gov/news-events/news/press-releases/2018/03/statement-federal-trade-commission-regarding-proposed-acquisition-luxottica-group-spa-essilor",
       },
     },
   ],
-  relatos: [
-    {
-      relato_id: "r_01",
-      comunidade: "r/KitchenConfidential",
-      autor: "u/linecook_ny",
-      relato: {
-        url: "https://www.reddit.com/r/KitchenConfidential/comments/abc123/fish_labels/",
-        capturado_em: "2026-12-01T14:20:00Z",
-        citacao_literal: "Half the boxes arrived already filleted with generic white labels.",
-      },
-    },
-  ],
-  autoridades: [
-    {
-      autoridade_id: "a_01",
-      autoridade: {
-        nome: "Dra. Elena Vance",
-        cargo_ou_instituicao: "Professora de Biologia Marinha, UC Davis",
-      },
-      citacao_ou_tese: "Sem pele nem cabeça, apenas o teste de DNA confirma a espécie.",
-      fonte: {
-        nome: "Journal of Marine Policy",
-        data: "2024-09-01",
-        url_ou_doi: "10.1016/j.marpol.2024.106123",
-      },
-    },
-  ],
-  empresas_citadas: ["Acme Seafood"],
+  relatos: [],
+  autoridades: [],
+  empresas_citadas: ["EssilorLuxottica"],
 };
 
 export const DEMO_SCRIPT: VideoScript = {
@@ -91,42 +56,8 @@ export const DEMO_SCRIPT: VideoScript = {
             credito: "",
             licenca: "proprio",
             highlight_boxes: [],
-            candidates: [
-              {
-                candidate_id: "b_001_c1",
-                rank: 1,
-                url: "https://example.com/fish_tag_1.mp4",
-                local_path: "",
-                credito: "Reuters",
-                licenca: "licenciado",
-                score: 0.94,
-                reason: "Clean B-roll da etiqueta de preço no balcão.",
-                thumbnail_path: "",
-              },
-              {
-                candidate_id: "b_001_c2",
-                rank: 2,
-                url: "https://example.com/fish_tag_2.mp4",
-                local_path: "",
-                credito: "Bloomberg",
-                licenca: "licenciado",
-                score: 0.87,
-                reason: "Close-up dos filés no gelo.",
-                thumbnail_path: "",
-              },
-              {
-                candidate_id: "b_001_c3",
-                rank: 3,
-                url: "https://example.com/fish_tag_3.mp4",
-                local_path: "",
-                credito: "Al Jazeera English",
-                licenca: "licenciado",
-                score: 0.81,
-                reason: "Plano geral da peixaria.",
-                thumbnail_path: "",
-              },
-            ],
-            selected_candidate_id: "b_001_c1",
+            candidates: [],
+            selected_candidate_id: null,
           },
           audio: {
             audio_url: "",
@@ -190,7 +121,7 @@ export const DEMO_SCRIPT: VideoScript = {
           empresa_nomeada: false,
           is_open_loop: false,
           black_beat_after: false,
-          relato: DEMO_DOSSIER.relatos[0]!.relato,
+          relato: null,
           media: {
             visual_type: "social_card",
             origem_url: "",

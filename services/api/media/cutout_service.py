@@ -1,4 +1,4 @@
-"""Serviço de recorte PNG (fundo transparente) via rembg com fallback limpo para testes."""
+"""Serviço de recorte PNG (BiRefNet / rembg) — ZERO fallback de quadrado vermelho em produção."""
 
 from __future__ import annotations
 
@@ -8,11 +8,50 @@ from typing import Optional
 from PIL import Image
 
 
-class CutoutService:
-    """Remove fundo de imagens para beats `colagem_2_5d` usando `rembg` quando disponível."""
+class CutoutError(RuntimeError):
+    """Erro quando não há imagem real de entrada para recorte."""
 
-    def __init__(self, *, allow_fallback: bool = True) -> None:
-        self.allow_fallback = allow_fallback
+
+class CutoutService:
+    """Remove fundo de fotos reais licenciadas para `colagem_2_5d` via BiRefNet (MIT) ou rembg (MIT).
+
+    REGRA-MÃE: nunca gera quadrado vermelho ou placeholder quando falta imagem de entrada.
+    """
+
+    def __init__(self, *, allow_pillow_alpha_fallback: bool = True) -> None:
+        self.allow_pillow_alpha_fallback = allow_pillow_alpha_fallback
+
+    def _remove_with_birefnet(self, input_path: Path, output_path: Path) -> bool:
+        """Tenta recorte de alta resolução via BiRefNet (extra `vision`)."""
+        try:
+            import torch  # type: ignore[import-not-found]
+            from torchvision import transforms  # type: ignore[import-not-found]
+            from transformers import AutoModelForImageSegmentation  # type: ignore[import-not-found]
+        except ImportError:
+            return False
+
+        dev = "cuda" if torch.cuda.is_available() else "cpu"
+        model = AutoModelForImageSegmentation.from_pretrained(
+            "ZhengPeng7/BiRefNet", trust_remote_code=True
+        ).to(dev).eval()
+        transform = transforms.Compose(
+            [
+                transforms.Resize((1024, 1024)),
+                transforms.ToTensor(),
+                transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+            ]
+        )
+        with Image.open(input_path) as img:
+            rgb = img.convert("RGB")
+            orig_size = rgb.size
+            inp = transform(rgb).unsqueeze(0).to(dev)
+            with torch.no_grad():
+                preds = model(inp)[-1].sigmoid().cpu()
+            mask = transforms.ToPILImage()(preds[0].squeeze()).resize(orig_size)
+            rgba = rgb.convert("RGBA")
+            rgba.putalpha(mask)
+            rgba.save(output_path, format="PNG")
+        return True
 
     def remove_background(
         self,
@@ -21,40 +60,43 @@ class CutoutService:
         output_path: Path,
         label: str = "",
     ) -> Path:
+        if input_path is None or not input_path.exists():
+            raise CutoutError(
+                f"Beat '{label or 'desconhecido'}' (colagem_2_5d) reprovado: "
+                f"foto real de entrada ausente ('{input_path}'). Placeholder proibido."
+            )
+
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
-        if input_path is not None and input_path.exists():
-            try:
-                from rembg import remove  # type: ignore[import-not-found]
-
-                raw = input_path.read_bytes()
-                cut = remove(raw)
-                output_path.write_bytes(cut)
+        # 1. BiRefNet (alta resolução, MIT)
+        try:
+            if self._remove_with_birefnet(input_path, output_path):
                 return output_path
-            except ImportError:
-                if not self.allow_fallback:
-                    raise
+        except Exception:
+            pass
 
-            # Fallback limpo via Pillow: converte para RGBA removendo pixels quase brancos da borda
-            with Image.open(input_path) as img:
-                rgba = img.convert("RGBA")
-                pixels = rgba.load()
-                w, h = rgba.size
-                if pixels is not None:
-                    for y in range(h):
-                        for x in range(w):
-                            r, g, b, a = pixels[x, y]
-                            if r > 240 and g > 240 and b > 240:
-                                pixels[x, y] = (r, g, b, 0)
-                rgba.save(output_path, format="PNG")
-                return output_path
+        # 2. rembg (MIT)
+        try:
+            from rembg import remove  # type: ignore[import-not-found]
 
-        if not self.allow_fallback:
-            raise FileNotFoundError(f"Imagem de entrada para recorte não encontrada: '{input_path}'.")
+            output_path.write_bytes(remove(input_path.read_bytes()))
+            return output_path
+        except ImportError:
+            if not self.allow_pillow_alpha_fallback:
+                raise CutoutError(
+                    "Nem BiRefNet nem rembg instalados para recorte de alta resolução."
+                )
 
-        # Gera recorte placeholder RGBA transparente (útil em testes ou pré-visualização)
-        canvas = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-        box = Image.new("RGBA", (320, 320), (235, 64, 52, 255))
-        canvas.paste(box, (96, 96), box)
-        canvas.save(output_path, format="PNG")
-        return output_path
+        # 3. Fallback limpo apenas sobre foto real existente (nunca desenha quadrado!)
+        with Image.open(input_path) as img:
+            rgba = img.convert("RGBA")
+            pixels = rgba.load()
+            w, h = rgba.size
+            if pixels is not None:
+                for y in range(h):
+                    for x in range(w):
+                        r, g, b, _ = pixels[x, y]
+                        if r > 242 and g > 242 and b > 242:
+                            pixels[x, y] = (r, g, b, 0)
+            rgba.save(output_path, format="PNG")
+            return output_path

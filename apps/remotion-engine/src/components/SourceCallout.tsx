@@ -54,7 +54,85 @@ export const SourceCallout: React.FC<SourceCalloutProps> = ({ beat, highlightNum
 
   const sourceLabel = beat.fonte
     ? `${beat.fonte.nome}${beat.fonte.data ? ` (${beat.fonte.data})` : ""}`
-    : beat.media.credito || "Fonte documental";
+    : beat.media.credito || "";
+
+  // Fase 4: Pergunta central em tela cheia / card grande centralizado (proibido card minúsculo no canto)
+  if (beat.is_central_question) {
+    const centralSpring = spring({
+      frame,
+      fps,
+      config: { damping: 16, stiffness: 120, mass: 0.8 },
+    });
+    const lineSpring = spring({
+      frame: Math.max(0, frame - 10),
+      fps,
+      config: { damping: 18, stiffness: 130 },
+    });
+    return (
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          alignItems: "center",
+          padding: "0 140px",
+          background: "radial-gradient(circle at 50% 45%, rgba(28,32,44,0.92) 0%, rgba(10,12,18,0.98) 100%)",
+          fontFamily: "'Inter', 'Helvetica Neue', Arial, sans-serif",
+          opacity: centralSpring,
+          transform: `scale(${interpolate(centralSpring, [0, 1], [0.95, 1.02])})`,
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1440,
+            textAlign: "center",
+            color: "#FFFFFF",
+            fontSize: 60,
+            lineHeight: 1.24,
+            fontWeight: 800,
+            letterSpacing: "-0.02em",
+          }}
+        >
+          <span>{before}</span>
+          {keyNumber ? (
+            <span style={{ color: "#FF4D4D", fontStyle: "italic", padding: "0 6px" }}>
+              {keyNumber}
+            </span>
+          ) : null}
+          <span>{after}</span>
+        </div>
+
+        <div
+          style={{
+            height: 7,
+            width: `${Math.round(lineSpring * 460)}px`,
+            backgroundColor: "#E53935",
+            borderRadius: 4,
+            marginTop: 34,
+          }}
+        />
+
+        {sourceLabel ? (
+          <div
+            style={{
+              position: "absolute",
+              left: 64,
+              bottom: 56,
+              fontSize: 16,
+              letterSpacing: "0.06em",
+              textTransform: "uppercase",
+              color: "rgba(255, 255, 255, 0.52)",
+              fontWeight: 600,
+            }}
+          >
+            SOURCE: {sourceLabel}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div

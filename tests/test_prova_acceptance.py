@@ -138,7 +138,7 @@ def _make_valid_strict_br_hook(tmp_path: Path) -> VideoScript:
                         narration_text=narration_b3,
                         voice_direction="curious",
                         relato=Relato(
-                            url="https://www.reddit.com/r/KitchenConfidential/comments/abc123/fish_labels/",
+                            url="https://www.reddit.com/r/KitchenConfidential/comments/real987/fish_labels/",
                             capturado_em="2026-12-01T14:20:00Z",
                             citacao_literal="Metade das caixas chegava fileteada e com etiqueta branca sem espécie.",
                         ),
@@ -156,7 +156,7 @@ def _make_valid_strict_br_hook(tmp_path: Path) -> VideoScript:
                         narration_text=narration_b4,
                         voice_direction="calm_explanatory",
                         autoridade=Autoridade(
-                            nome="Dra. Elena Vance",
+                            nome="Dra. Marina Costa",
                             cargo_ou_instituicao="Biologia Marinha, Universidade da Califórnia",
                         ),
                         fonte=Fonte(

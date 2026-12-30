@@ -41,9 +41,14 @@ export const Colagem25D: React.FC<Colagem25DProps> = ({ beat, currencySymbol }) 
     extrapolateRight: "clamp",
   });
 
-  // Entradas escalonadas a cada 2–3s no hook
+  // Entradas escalonadas: preço dispara no timestamp exato da palavra falada (anchor_word / dígito)
   const leftSpring = spring({ frame, fps, config: { damping: 14, stiffness: 120, mass: 0.7 } });
-  const tagFrame = Math.round(fps * 1.8);
+  const priceWord = (beat.audio.word_timestamps ?? []).find(
+    (w) => /\d/.test(w.word) || w.word.includes(currencySymbol),
+  );
+  const tagFrame = priceWord
+    ? Math.max(0, Math.round((priceWord.start_ms / 1000) * fps))
+    : Math.round(fps * 1.8);
   const tagSpring = spring({
     frame: Math.max(0, frame - tagFrame),
     fps,
@@ -55,12 +60,16 @@ export const Colagem25D: React.FC<Colagem25DProps> = ({ beat, currencySymbol }) 
     fps,
     config: { damping: 14, stiffness: 120, mass: 0.7 },
   });
-  const badgeFrame = Math.round(fps * 6.2);
+  const badgeFrame = Math.round(fps * 6.0);
   const badgeSpring = spring({
     frame: Math.max(0, frame - badgeFrame),
     fps,
     config: { damping: 16, stiffness: 140 },
   });
+  const multiplier =
+    collage.right_price && collage.left_price > 0
+      ? Math.round((Math.max(collage.left_price, collage.right_price) / Math.min(collage.left_price, collage.right_price)) * 10) / 10
+      : null;
 
   const bgStyle: React.CSSProperties =
     paperTheme === "dotted_paper"
@@ -227,8 +236,8 @@ export const Colagem25D: React.FC<Colagem25DProps> = ({ beat, currencySymbol }) 
                     padding: "12px 26px",
                     backgroundColor: "#FFB300",
                     color: "#111111",
-                    fontSize: 34,
-                    fontWeight: 800,
+                    fontSize: 38,
+                    fontWeight: 900,
                     borderRadius: 10,
                     transform: `scale(${badgeSpring}) rotate(-5deg)`,
                     opacity: badgeSpring,
@@ -237,10 +246,45 @@ export const Colagem25D: React.FC<Colagem25DProps> = ({ beat, currencySymbol }) 
                   {formatPrice(currencySymbol, collage.right_price, collage.unit_suffix)}
                 </div>
               ) : null}
+              {multiplier && multiplier > 1 ? (
+                <div
+                  style={{
+                    marginTop: 22,
+                    padding: "8px 20px",
+                    borderRadius: 8,
+                    backgroundColor: "rgba(229,57,53,0.22)",
+                    border: "2px solid #E53935",
+                    color: "#FF6B6B",
+                    fontSize: 32,
+                    fontWeight: 900,
+                    opacity: badgeSpring,
+                  }}
+                >
+                  {multiplier}x
+                </div>
+              ) : null}
             </>
           )}
         </div>
       </div>
+
+      {/* Fonte pequena no canto inferior esquerdo */}
+      {beat.fonte?.nome ? (
+        <div
+          style={{
+            position: "absolute",
+            left: 56,
+            bottom: 44,
+            fontSize: 15,
+            letterSpacing: "0.06em",
+            textTransform: "uppercase",
+            color: "rgba(255,255,255,0.48)",
+            fontWeight: 600,
+          }}
+        >
+          SOURCE: {beat.fonte.nome}
+        </div>
+      ) : null}
     </AbsoluteFill>
   );
 };

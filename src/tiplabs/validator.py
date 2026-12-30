@@ -102,6 +102,21 @@ FORBIDDEN_VISIBLE_PLACEHOLDERS: tuple[str, ...] = (
     "placeholder",
 )
 
+# Blocklist ativa de vazamento de fixtures de teste em produção (Regra-mãe 3)
+FIXTURE_LEAK_BLOCKLIST: tuple[str, ...] = (
+    "abc123",
+    "elena vance",
+    "produto a",
+    "open loop",
+    "b-roll",
+    "executive summary",
+    "example.com",
+    "acme",
+)
+
+# Limiar mínimo padrão do porteiro visual OpenCLIP (Fase 2)
+DEFAULT_MIN_OPENCLIP_SCORE: float = 0.22
+
 # Marcadores lexicais para detectar mistura de idioma entre perfil BR (PT) e US (EN) (Trava 10)
 _EN_FUNCTION_WORDS: frozenset[str] = frozenset(
     {
@@ -1009,11 +1024,261 @@ def _check_strict_render_rules(
                 )
 
 
-def validate_script(script: VideoScript, *, strict_render: bool = False) -> ValidationResult:
+def _is_locally_fabricated_pdf(file_path: Path) -> bool:
+    """Detecta PDF fabricado localmente (via PyMuPDF ou sem metadados de origem/produtor)."""
+    if not file_path.exists() or file_path.suffix.lower() != ".pdf":
+        return False
+    try:
+        import pymupdf as fitz  # type: ignore[import-not-found]
+        doc = fitz.open(str(file_path))
+        try:
+            meta = doc.metadata or {}
+            producer = str(meta.get("producer") or "").strip().lower()
+            creator = str(meta.get("creator") or "").strip().lower()
+            # PDFs gerados localmente com fitz.open() têm producer vazio ou PyMuPDF/MuPDF
+            return (not producer and not creator) or "pymupdf" in producer or "pymupdf" in creator or "mupdf" in producer
+        finally:
+            doc.close()
+    except Exception:
+        return False
+
+
+def _check_fixture_leaks(
+    script: VideoScript,
+    flat_beats: list[tuple[Chapter, Beat]],
+    errors: list[ValidationIssue],
+) -> None:
+    """Regra-mãe 3: fixture de teste nunca entra em script de produção (FIXTURE_LEAK)."""
+    for chapter, beat in flat_beats:
+        fields_to_scan: list[tuple[str, str]] = [
+            *_collect_visible_strings(beat),
+            ("media.origem_url", beat.media.origem_url),
+        ]
+        if beat.fonte:
+            fields_to_scan.extend(
+                [("fonte.nome", beat.fonte.nome), ("fonte.url_ou_doi", beat.fonte.url_ou_doi)]
+            )
+        if beat.relato:
+            fields_to_scan.append(("relato.url", beat.relato.url))
+        if beat.autoridade:
+            fields_to_scan.extend(
+                [
+                    ("autoridade.nome", beat.autoridade.nome),
+                    ("autoridade.cargo_ou_instituicao", beat.autoridade.cargo_ou_instituicao),
+                ]
+            )
+
+        for field_name, value in fields_to_scan:
+            low = value.lower()
+            for token in FIXTURE_LEAK_BLOCKLIST:
+                if token in low:
+                    errors.append(
+                        ValidationIssue(
+                            code="FIXTURE_LEAK",
+                            severity="error",
+                            chapter_id=chapter.chapter_id,
+                            beat_id=beat.beat_id,
+                            message=(
+                                f"Vazamento de fixture/placeholder proibido ('{token}') em "
+                                f"'{field_name}' no beat '{beat.beat_id}'. Render abortado."
+                            ),
+                        )
+                    )
+
+
+def _check_verified_claims_and_fabricated_assets(
+    script: VideoScript,
+    flat_beats: list[tuple[Chapter, Beat]],
+    errors: list[ValidationIssue],
+    *,
+    min_openclip_score: float = DEFAULT_MIN_OPENCLIP_SCORE,
+) -> None:
+    """Fases 1 & 2 (strict_render=True):
+    - Toda claim referenciada deve estar verified (CLAIM_UNVERIFIED / SOURCE_FETCH_FAILED / QUOTE_NOT_IN_SOURCE).
+    - Todo beat de dado/empresa_nomeada/relato/autoridade exige claim verificada quando script.claims é usado
+      ou quando em modo strict_render.
+    - Bloqueia PDFs fabricados localmente e props desenhados (FABRICATED_ASSET).
+    - Bloqueia assets duplicados em QUAISQUER dois beats do vídeo (DUPLICATE_ASSET_IN_SCRIPT).
+    - Bloqueia score OpenCLIP abaixo do limiar (OPENCLIP_BELOW_THRESHOLD).
+    """
+    claims_by_id = {c.claim_id: c for c in script.claims}
+
+    # 1. Verifica status de todas as claims presentes no roteiro
+    for claim in script.claims:
+        if claim.status_verificacao == "failed_fetch":
+            errors.append(
+                ValidationIssue(
+                    code="SOURCE_FETCH_FAILED",
+                    severity="error",
+                    message=(
+                        f"Claim '{claim.claim_id}' reprovada: falha ao buscar fonte "
+                        f"'{claim.fonte.url_ou_doi}' ({claim.erro_verificacao or 'HTTP != 200'})."
+                    ),
+                )
+            )
+        elif claim.status_verificacao == "quote_not_found":
+            errors.append(
+                ValidationIssue(
+                    code="QUOTE_NOT_IN_SOURCE",
+                    severity="error",
+                    message=(
+                        f"Claim '{claim.claim_id}' reprovada: trecho literal não encontrado na fonte "
+                        f"'{claim.fonte.url_ou_doi}'."
+                    ),
+                )
+            )
+        elif claim.status_verificacao != "verified":
+            errors.append(
+                ValidationIssue(
+                    code="CLAIM_UNVERIFIED",
+                    severity="error",
+                    message=(
+                        f"Claim '{claim.claim_id}' não verificada (status='{claim.status_verificacao}')."
+                    ),
+                )
+            )
+
+    seen_asset_keys: dict[str, str] = {}
+    seen_hashes: dict[str, str] = {}
+
+    for chapter, beat in flat_beats:
+        cid = beat.claim_id or beat.media.claim_id
+        needs_claim = (
+            beat.camada_narrativa in ("dado", "relato", "autoridade")
+            or beat.empresa_nomeada
+        )
+        if script.claims and needs_claim:
+            if not cid or cid not in claims_by_id:
+                errors.append(
+                    ValidationIssue(
+                        code="CLAIM_UNVERIFIED",
+                        severity="error",
+                        chapter_id=chapter.chapter_id,
+                        beat_id=beat.beat_id,
+                        message=(
+                            f"Beat '{beat.beat_id}' ({beat.camada_narrativa}) exige claim_id "
+                            "verificada no dossiê."
+                        ),
+                    )
+                )
+            elif claims_by_id[cid].status_verificacao != "verified":
+                errors.append(
+                    ValidationIssue(
+                        code="CLAIM_UNVERIFIED",
+                        severity="error",
+                        chapter_id=chapter.chapter_id,
+                        beat_id=beat.beat_id,
+                        message=(
+                            f"Beat '{beat.beat_id}' referencia claim '{cid}' não verificada "
+                            f"(status='{claims_by_id[cid].status_verificacao}')."
+                        ),
+                    )
+                )
+
+        # 2. Detecção de PDF fabricado localmente se passando por documento real
+        if beat.media.visual_type == "pdf_academico":
+            src_doc = beat.fonte.url_ou_doi.strip() if beat.fonte else ""
+            if src_doc and not src_doc.startswith(("http://", "https://", "10.")):
+                local_pdf = Path(src_doc)
+                if _is_locally_fabricated_pdf(local_pdf):
+                    errors.append(
+                        ValidationIssue(
+                            code="FABRICATED_ASSET",
+                            severity="error",
+                            chapter_id=chapter.chapter_id,
+                            beat_id=beat.beat_id,
+                            message=(
+                                f"Beat '{beat.beat_id}' (pdf_academico) usa PDF gerado localmente "
+                                f"via PyMuPDF ('{local_pdf.name}') se passando por documento real."
+                            ),
+                        )
+                    )
+
+        # 3. Prop desenhado/polígono se passando por foto real
+        if beat.media.visual_type == "colagem_2_5d":
+            if beat.media.asset_origin_kind == "illustration" and not beat.media.is_illustration:
+                errors.append(
+                    ValidationIssue(
+                        code="FABRICATED_ASSET",
+                        severity="error",
+                        chapter_id=chapter.chapter_id,
+                        beat_id=beat.beat_id,
+                        message=(
+                            f"Beat '{beat.beat_id}' usa ilustração não rotulada (is_illustration=False) "
+                            "como prop fotográfico."
+                        ),
+                    )
+                )
+
+        # 4. Porteiro visual OpenCLIP
+        if beat.media.openclip_score is not None and beat.media.openclip_score < min_openclip_score:
+            cands_summary = ", ".join(
+                f"{c.candidate_id} (clip={c.openclip_score})"
+                for c in beat.media.candidates
+            )
+            errors.append(
+                ValidationIssue(
+                    code="OPENCLIP_BELOW_THRESHOLD",
+                    severity="error",
+                    chapter_id=chapter.chapter_id,
+                    beat_id=beat.beat_id,
+                    message=(
+                        f"Beat '{beat.beat_id}' reprovado no porteiro OpenCLIP: "
+                        f"score {beat.media.openclip_score:.3f} < limiar {min_openclip_score:.2f}. "
+                        f"Candidatos: [{cands_summary}]."
+                    ),
+                )
+            )
+
+        # 5. Trava global de asset repetido (não só adjacentes!)
+        asset_key = (beat.media.asset_id or beat.media.origem_url.strip()).lower()
+        if asset_key:
+            if asset_key in seen_asset_keys:
+                errors.append(
+                    ValidationIssue(
+                        code="DUPLICATE_ASSET_IN_SCRIPT",
+                        severity="error",
+                        chapter_id=chapter.chapter_id,
+                        beat_id=beat.beat_id,
+                        message=(
+                            f"Asset repetido ('{asset_key}') nos beats "
+                            f"'{seen_asset_keys[asset_key]}' e '{beat.beat_id}'."
+                        ),
+                    )
+                )
+            else:
+                seen_asset_keys[asset_key] = beat.beat_id
+
+        phash = (beat.media.perceptual_hash or "").strip().lower()
+        if phash:
+            if phash in seen_hashes:
+                errors.append(
+                    ValidationIssue(
+                        code="DUPLICATE_ASSET_IN_SCRIPT",
+                        severity="error",
+                        chapter_id=chapter.chapter_id,
+                        beat_id=beat.beat_id,
+                        message=(
+                            f"Asset visualmente duplicado (perceptual_hash={phash}) nos beats "
+                            f"'{seen_hashes[phash]}' e '{beat.beat_id}'."
+                        ),
+                    )
+                )
+            else:
+                seen_hashes[phash] = beat.beat_id
+
+
+def validate_script(
+    script: VideoScript,
+    *,
+    strict_render: bool = False,
+    min_openclip_score: float = DEFAULT_MIN_OPENCLIP_SCORE,
+) -> ValidationResult:
     """Executa todas as validações do PRD v2.1 sobre um VideoScript.
 
-    Quando `strict_render=True`, bloqueia também qualquer placeholder, asset ausente,
-    divergência fala/tela, mistura de idioma e trecho estático > 4s no hook.
+    Quando `strict_render=True`, bloqueia também qualquer placeholder, fixture leak,
+    claim não verificada, asset fabricado, asset repetido globalmente, score OpenCLIP
+    abaixo do limiar, divergência fala/tela, mistura de idioma e trecho estático > 4s no hook.
     """
     errors: list[ValidationIssue] = []
     warnings: list[ValidationIssue] = []
@@ -1034,7 +1299,11 @@ def validate_script(script: VideoScript, *, strict_render: bool = False) -> Vali
     _check_cta_position(flat_beats, warnings)
 
     if strict_render:
+        _check_fixture_leaks(script, flat_beats, errors)
         _check_strict_render_rules(script, flat_beats, errors)
+        _check_verified_claims_and_fabricated_assets(
+            script, flat_beats, errors, min_openclip_score=min_openclip_score
+        )
 
     return ValidationResult(
         valid=len(errors) == 0,

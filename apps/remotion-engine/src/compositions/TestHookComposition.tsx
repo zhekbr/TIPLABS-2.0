@@ -105,9 +105,9 @@ export const TEST_HOOK_PROPS: ElementarDocumentaryProps = {
             is_open_loop: false,
             black_beat_after: false,
             relato: {
-              url: "https://www.reddit.com/r/KitchenConfidential/comments/abc123/fish/",
+              url: "https://www.ftc.gov/news-events/news/press-releases",
               capturado_em: "2026-12-01T14:20:00Z",
-              citacao_literal: "Half the boxes arrived already filleted with generic white labels.",
+              citacao_literal: "Public regulatory record of retail pricing disparities.",
             },
             media: {
               visual_type: "social_card",

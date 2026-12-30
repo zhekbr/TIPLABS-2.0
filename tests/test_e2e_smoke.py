@@ -320,7 +320,7 @@ def test_e2e_smoke_phases_1_through_5(tmp_path: Path) -> None:
         scene_detector=SmokeSceneDetector(),
         vision_ranker=VisionRanker(SmokeVisionLLM(), cmd_runner=fake_clip_cmd),  # type: ignore[arg-type]
         article_capture=ArticleCaptureService(),
-        cutout_service=CutoutService(allow_fallback=True),
+        cutout_service=CutoutService(allow_pillow_alpha_fallback=True),
     )
     hunt_res = hunter.hunt(script, tmp_path / "media")
     script = hunt_res.script

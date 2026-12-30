@@ -317,12 +317,15 @@ def test_media_hunter_and_fastapi_hunt_and_select_candidate(tmp_path: Path) -> N
         scene_detector=MockSceneDetector(),
         vision_ranker=VisionRanker(fake_vision, cmd_runner=fake_download_cmd),  # type: ignore[arg-type]
         article_capture=ArticleCaptureService(),
-        cutout_service=CutoutService(allow_fallback=True),
+        cutout_service=CutoutService(allow_pillow_alpha_fallback=True),
         stock_client=StockMediaClient(
             pexels_api_key="test-pexels",
             http_client=httpx.Client(transport=httpx.MockTransport(pexels_handler)),
         ),
     )
+
+    sample_photo = tmp_path / "real_photo_input.png"
+    Image.new("RGB", (800, 600), color=(210, 195, 180)).save(sample_photo)
 
     script = VideoScript(
         script_id="vid_media_001",
@@ -355,7 +358,10 @@ def test_media_hunter_and_fastapi_hunt_and_select_candidate(tmp_path: Path) -> N
                         beat_id="b_cutout",
                         camada_narrativa="comentario",
                         narration_text="Compare the $12 fillet with the $48 label.",
-                        media=BeatMedia(visual_type="colagem_2_5d"),
+                        media=BeatMedia(
+                            visual_type="colagem_2_5d",
+                            origem_url=str(sample_photo),
+                        ),
                     ),
                     Beat(
                         beat_id="b_stock",

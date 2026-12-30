@@ -10,10 +10,18 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
 from services.api.media.article_capture import ArticleCaptureService
-from services.api.media.cutout_service import CutoutService
+from services.api.media.clip_scorer import (
+    ClipGateError,
+    ImageTextScorer,
+    evaluate_candidates_with_clip,
+)
+from services.api.media.cutout_service import CutoutError, CutoutService
+from services.api.media.dedup_service import DedupService
+from services.api.media.image_capture import ImageHunterClient
 from services.api.media.scene_detector import SceneDetectorService
 from services.api.media.vision_ranker import VisionRanker
 from tiplabs.schemas import Beat, MediaCandidate, VideoScript
+from tiplabs.validator import DEFAULT_MIN_OPENCLIP_SCORE
 
 
 class MediaHunterError(RuntimeError):
@@ -131,28 +139,99 @@ class MediaHunter:
         article_capture: Optional[ArticleCaptureService] = None,
         cutout_service: Optional[CutoutService] = None,
         stock_client: Optional[StockMediaClient] = None,
+        image_client: Optional[ImageHunterClient] = None,
+        clip_scorer: Optional[ImageTextScorer] = None,
+        dedup_service: Optional[DedupService] = None,
+        min_openclip_score: float = DEFAULT_MIN_OPENCLIP_SCORE,
     ) -> None:
         self.scene_detector = scene_detector or SceneDetectorService()
         self.vision_ranker = vision_ranker
         self.article_capture = article_capture or ArticleCaptureService()
         self.cutout_service = cutout_service or CutoutService()
         self.stock_client = stock_client or StockMediaClient()
+        self.image_client = image_client or ImageHunterClient()
+        self.clip_scorer = clip_scorer
+        self.dedup_service = dedup_service or DedupService()
+        self.min_openclip_score = min_openclip_score
 
     def _hunt_footage_real(self, beat: Beat, beat_dir: Path) -> None:
+        """Fase 2A: busca nos 5 vídeos candidatos (não só o primeiro), roda PySceneDetect em todos,
+        pontua cenas com OpenCLIP e desempata Top 3 no VisionRanker antes do download 1080p."""
         query = beat.media.search_query_en.strip() or beat.narration_text[:80]
         videos = self.scene_detector.search_videos(query, max_results=5)
         if not videos or self.vision_ranker is None:
             return
 
-        top_video = videos[0]
-        sheet_result = self.scene_detector.build_proxy_contact_sheet(
-            top_video, beat_dir / "proxy"
-        )
+        # Analisa cenas em até 5 vídeos candidatos
+        all_sheets = []
+        pool_candidates: list[tuple[MediaCandidate, object]] = []
+        for v_idx, video in enumerate(videos[:5]):
+            try:
+                sheet = self.scene_detector.build_proxy_contact_sheet(
+                    video, beat_dir / f"proxy_v{v_idx}"
+                )
+            except Exception:
+                continue
+            all_sheets.append(sheet)
+            for sc in sheet.scenes:
+                cand = MediaCandidate(
+                    candidate_id=f"{beat.beat_id}_v{v_idx}_s{sc.index}",
+                    rank=len(pool_candidates) + 1,
+                    url=video.url,
+                    local_path="",
+                    credito=video.channel,
+                    licenca=video.licenca,
+                    start_s=sc.start_s,
+                    end_s=sc.end_s,
+                    claim_id=beat.claim_id or beat.media.claim_id,
+                    thumbnail_path=sc.frame_path,
+                    reason=f"{video.channel} ({sc.start_s:.1f}s-{sc.end_s:.1f}s)",
+                )
+                pool_candidates.append((cand, sheet))
+
+        if not all_sheets:
+            return
+
+        # Se houver clip_scorer, pontua cenas de TODOS os 5 vídeos e escolhe o melhor vídeo/top 3
+        if self.clip_scorer is not None and pool_candidates:
+            cands_only = [c for c, _ in pool_candidates]
+            gate = evaluate_candidates_with_clip(
+                beat_id=beat.beat_id,
+                query=query,
+                candidates=cands_only,
+                scorer=self.clip_scorer,
+                min_threshold=self.min_openclip_score,
+                raise_on_fail=True,
+            )
+            top_cands = gate.candidates[:3]
+            clips_dir = beat_dir / "clips"
+            for pos, cand in enumerate(top_cands, start=1):
+                clip_path = clips_dir / f"{beat.beat_id}_cand{pos}.mp4"
+                self.vision_ranker.download_clip_1080p(
+                    video_url=cand.url,
+                    start_s=cand.start_s or 0.0,
+                    end_s=cand.end_s or 4.0,
+                    output_path=clip_path,
+                )
+                cand.local_path = str(clip_path)
+                cand.rank = pos
+            beat.media.candidates = top_cands
+            top = top_cands[0]
+            beat.media.selected_candidate_id = top.candidate_id
+            beat.media.origem_url = top.local_path or top.url
+            beat.media.credito = top.credito
+            beat.media.licenca = top.licenca
+            beat.media.openclip_score = top.openclip_score
+            beat.media.asset_origin_kind = "real_footage"
+            return
+
+        # Fluxo sem OpenCLIP injetado: VisionRanker analisa o contact sheet do melhor vídeo
         self.vision_ranker.curate_and_download(
             beat=beat,
-            sheet_result=sheet_result,
+            sheet_result=all_sheets[0],
             clips_dir=beat_dir / "clips",
         )
+        beat.media.asset_origin_kind = "real_footage"
 
     def _hunt_broll_stock(self, beat: Beat) -> None:
         query = beat.media.search_query_en.strip() or beat.narration_text[:80]
@@ -183,6 +262,27 @@ class MediaHunter:
 
     def _hunt_colagem_2_5d(self, beat: Beat, beat_dir: Path) -> None:
         src_path = Path(beat.media.origem_url) if beat.media.origem_url else None
+        if src_path is None or not src_path.exists():
+            # Tenta buscar fotos reais com licença registrada (Wikimedia/Openverse/Pexels/Pixabay)
+            query = beat.media.search_query_en.strip() or beat.narration_text[:80]
+            cands, _ = self.image_client.search_real_images(
+                beat_id=beat.beat_id,
+                query_en=query,
+                min_candidates=8,
+                claim_id=beat.claim_id or beat.media.claim_id,
+            )
+            beat.media.candidates = cands
+            if not cands:
+                raise CutoutError(
+                    f"Beat '{beat.beat_id}' (colagem_2_5d) reprovado: nenhuma foto real licenciada "
+                    "encontrada e nenhuma imagem de entrada fornecida."
+                )
+            # Sem arquivo local baixado ainda, levanta erro claro em vez de gerar quadrado vermelho
+            raise CutoutError(
+                f"Beat '{beat.beat_id}' (colagem_2_5d): {len(cands)} candidatos encontrados, "
+                "baixe a foto selecionada antes do recorte (placeholder proibido)."
+            )
+
         out_png = beat_dir / "cutouts" / f"{beat.beat_id}_cutout.png"
         cut_path = self.cutout_service.remove_background(
             input_path=src_path,
@@ -197,12 +297,14 @@ class MediaHunter:
             credito=beat.media.credito,
             licenca=beat.media.licenca,
             score=0.9,
-            reason="Recorte PNG RGBA para colagem 2.5D",
+            claim_id=beat.claim_id or beat.media.claim_id,
+            reason="Recorte PNG RGBA de foto real para colagem 2.5D",
             thumbnail_path=str(cut_path),
         )
         beat.media.candidates = [candidate]
         beat.media.selected_candidate_id = candidate.candidate_id
         beat.media.origem_url = str(cut_path)
+        beat.media.asset_origin_kind = "real_photo"
 
     def hunt(self, script: VideoScript, output_dir: Path) -> MediaHuntResult:
         """Processa todos os beats do VideoScript de acordo com seu `visual_type`."""
