@@ -1,0 +1,777 @@
+{
+  "perfil": "US",
+  "idioma": "en-US",
+  "selected_title": "The Eyewear Illusion: How One Monopoly Forces You To Pay $300 For Plastic",
+  "topic_domain": "Eyewear vertical integration and market monopoly in the United States",
+  "mechanism_one_sentence": "A single dominant conglomerate controls the entire supply chain from frames and lenses to retail stores and luxury brand licensing, creating artificial price inflation across the United States.",
+  "mechanism_exists_in_target_country": true,
+  "country_applicability_notes": "EssilorLuxottica operates heavily in the US through massive retail chains like LensCrafters, Pearle Vision, Target Optical, and insurance provider EyeMed.",
+  "cta_position_pct": 42.5,
+  "target_total_minutes": 15.9,
+  "mirror_rhythm_summary": "160 cenas detectadas | troca média 5.97s | footage/retrato 75.0% vs gráfico/doc/prop 16.7%",
+  "chapters": [
+    {
+      "chapter_id": "ch_1",
+      "kind": "hook",
+      "title": "The Three-Hundred-Dollar Plastic Dilemma",
+      "target_duration_s": 91,
+      "beats": [
+        {
+          "beat_id": "beat_1",
+          "funcao": "Personal anecdote introducing everyday replacement costs",
+          "narrative_function": "caso",
+          "camada_narrativa": "relato",
+          "visual_pretendido": "footage_real",
+          "target_duration_s": 3,
+          "claim_ids": [
+            "claim_1"
+          ],
+          "slot_ids": [
+            "slot_preco_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_2",
+          "funcao": "Comparing retail tier pricing options",
+          "narrative_function": "caso",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "source_callout",
+          "target_duration_s": 20,
+          "claim_ids": [
+            "claim_1"
+          ],
+          "slot_ids": [
+            "slot_preco_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_3",
+          "funcao": "Contrasting stagnant manufacturing tech with rising prices",
+          "narrative_function": "anomalia",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "animated_chart",
+          "target_duration_s": 13,
+          "claim_ids": [
+            "claim_2"
+          ],
+          "slot_ids": [],
+          "is_open_loop": true,
+          "is_central_question": true,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_4",
+          "funcao": "Revealing illusion of competition hiding unified ownership",
+          "narrative_function": "mecanismo",
+          "camada_narrativa": "mecanismo",
+          "visual_pretendido": "investigation_corkboard",
+          "target_duration_s": 15,
+          "claim_ids": [
+            "claim_3"
+          ],
+          "slot_ids": [
+            "slot_empresa_1"
+          ],
+          "is_open_loop": true,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_5",
+          "funcao": "Explaining how market concentration enables price dictation",
+          "narrative_function": "escala",
+          "camada_narrativa": "comentario",
+          "visual_pretendido": "broll_stock",
+          "target_duration_s": 14,
+          "claim_ids": [
+            "claim_3"
+          ],
+          "slot_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_6",
+          "funcao": "Teasing the identity of the dominant corporate giant",
+          "narrative_function": "mecanismo",
+          "camada_narrativa": "comentario",
+          "visual_pretendido": "quote_card",
+          "target_duration_s": 16,
+          "claim_ids": [
+            "claim_3"
+          ],
+          "slot_ids": [
+            "slot_empresa_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_7",
+          "funcao": "Naming the central monopoly and setting up origins",
+          "narrative_function": "CTA",
+          "camada_narrativa": "transicao",
+          "visual_pretendido": "chapter_title",
+          "target_duration_s": 14,
+          "claim_ids": [],
+          "slot_ids": [
+            "slot_empresa_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": true
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch_2",
+      "kind": "conteudo",
+      "title": "Architects of the Supply Chain Empire",
+      "target_duration_s": 183,
+      "beats": [
+        {
+          "beat_id": "beat_8",
+          "funcao": "Tracing founder origins and vertical integration birth",
+          "narrative_function": "caso",
+          "camada_narrativa": "relato",
+          "visual_pretendido": "footage_real",
+          "target_duration_s": 32,
+          "claim_ids": [
+            "claim_4"
+          ],
+          "slot_ids": [
+            "slot_empresa_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_9",
+          "funcao": "Detailing aggressive acquisitions of retail chains",
+          "narrative_function": "escala",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "documento_destaque",
+          "target_duration_s": 81,
+          "claim_ids": [
+            "claim_5"
+          ],
+          "slot_ids": [
+            "slot_pais_1",
+            "slot_empresa_1",
+            "slot_empresa_2"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_10",
+          "funcao": "Expanding empire through regional optical consolidation",
+          "narrative_function": "escala",
+          "camada_narrativa": "comentario",
+          "visual_pretendido": "map_flyto_3d",
+          "target_duration_s": 37,
+          "claim_ids": [
+            "claim_5"
+          ],
+          "slot_ids": [
+            "slot_empresa_1",
+            "slot_empresa_3"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_11",
+          "funcao": "Summarizing dual mastery over frames and lenses",
+          "narrative_function": "mecanismo",
+          "camada_narrativa": "mecanismo",
+          "visual_pretendido": "investigation_corkboard",
+          "target_duration_s": 27,
+          "claim_ids": [
+            "claim_6"
+          ],
+          "slot_ids": [
+            "slot_empresa_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch_3",
+      "kind": "conteudo",
+      "title": "The Illusion of Choice Across Retail Shelves",
+      "target_duration_s": 425,
+      "beats": [
+        {
+          "beat_id": "beat_12",
+          "funcao": "Transitioning from history to direct consumer impact",
+          "narrative_function": "ponte",
+          "camada_narrativa": "transicao",
+          "visual_pretendido": "chapter_title",
+          "target_duration_s": 44,
+          "claim_ids": [],
+          "slot_ids": [],
+          "is_open_loop": true,
+          "is_central_question": true,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_13",
+          "funcao": "Demonstrating how retail dominance eliminates price competition",
+          "narrative_function": "consequencia",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "animated_chart",
+          "target_duration_s": 32,
+          "claim_ids": [
+            "claim_7"
+          ],
+          "slot_ids": [
+            "slot_empresa_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_14",
+          "funcao": "Highlighting consumer frustration over brand variety illusion",
+          "narrative_function": "consequencia",
+          "camada_narrativa": "relato",
+          "visual_pretendido": "footage_real",
+          "target_duration_s": 38,
+          "claim_ids": [
+            "claim_7"
+          ],
+          "slot_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_15",
+          "funcao": "Showing barriers faced by independent new market entrants",
+          "narrative_function": "consequencia",
+          "camada_narrativa": "autoridade",
+          "visual_pretendido": "pdf_academico",
+          "target_duration_s": 45,
+          "claim_ids": [
+            "claim_8"
+          ],
+          "slot_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_16",
+          "funcao": "Comparative financial breakdown of profit and licensing markups",
+          "narrative_function": "mecanismo",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "animated_chart",
+          "target_duration_s": 33,
+          "claim_ids": [
+            "claim_9"
+          ],
+          "slot_ids": [
+            "slot_empresa_1",
+            "slot_empresa_4",
+            "slot_preco_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_17",
+          "funcao": "Contrasting traditional markups with DTC cost-cutting efficiency",
+          "narrative_function": "escala",
+          "camada_narrativa": "mecanismo",
+          "visual_pretendido": "source_callout",
+          "target_duration_s": 35,
+          "claim_ids": [
+            "claim_9"
+          ],
+          "slot_ids": [
+            "slot_empresa_4"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_18",
+          "funcao": "Showcasing independent alternative brands leveraging localized chains",
+          "narrative_function": "caso",
+          "camada_narrativa": "relato",
+          "visual_pretendido": "footage_real",
+          "target_duration_s": 38,
+          "claim_ids": [
+            "claim_10"
+          ],
+          "slot_ids": [
+            "slot_empresa_5"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_19",
+          "funcao": "Highlighting domestic independent market participants offering fair prices",
+          "narrative_function": "escala",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "source_callout",
+          "target_duration_s": 40,
+          "claim_ids": [
+            "claim_10"
+          ],
+          "slot_ids": [
+            "slot_pais_1",
+            "slot_empresa_5"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_20",
+          "funcao": "Summarizing cascading inflation of traditional retail models",
+          "narrative_function": "consequencia",
+          "camada_narrativa": "comentario",
+          "visual_pretendido": "animated_chart",
+          "target_duration_s": 32,
+          "claim_ids": [
+            "claim_7"
+          ],
+          "slot_ids": [
+            "slot_empresa_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_21",
+          "funcao": "Exposing anti-competitive pressure tactics against independent producers",
+          "narrative_function": "autoridade",
+          "camada_narrativa": "autoridade",
+          "visual_pretendido": "documento_destaque",
+          "target_duration_s": 31,
+          "claim_ids": [
+            "claim_11"
+          ],
+          "slot_ids": [
+            "slot_empresa_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_22",
+          "funcao": "Analyzing shifting consumer perception and regulatory scrutiny",
+          "narrative_function": "escala",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "source_callout",
+          "target_duration_s": 45,
+          "claim_ids": [
+            "claim_11"
+          ],
+          "slot_ids": [
+            "slot_empresa_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch_4",
+      "kind": "fechamento",
+      "title": "Cracks in the Monolithic Facade",
+      "target_duration_s": 256,
+      "beats": [
+        {
+          "beat_id": "beat_23",
+          "funcao": "Examining antitrust interventions and luxury brand migrations",
+          "narrative_function": "mecanismo",
+          "camada_narrativa": "autoridade",
+          "visual_pretendido": "documento_destaque",
+          "target_duration_s": 45,
+          "claim_ids": [
+            "claim_12"
+          ],
+          "slot_ids": [
+            "slot_empresa_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_24",
+          "funcao": "Detailing specific high-end brand license shifts as disruption evidence",
+          "narrative_function": "caso",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "source_callout",
+          "target_duration_s": 55,
+          "claim_ids": [
+            "claim_12"
+          ],
+          "slot_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_25",
+          "funcao": "Interpreting regulatory enforcement signals against monopolistic practices",
+          "narrative_function": "consequencia",
+          "camada_narrativa": "comentario",
+          "visual_pretendido": "animated_chart",
+          "target_duration_s": 21,
+          "claim_ids": [
+            "claim_13"
+          ],
+          "slot_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_26",
+          "funcao": "Reiterating growth of DTC alternatives challenging traditional structures",
+          "narrative_function": "mecanismo",
+          "camada_narrativa": "mecanismo",
+          "visual_pretendido": "broll_stock",
+          "target_duration_s": 22,
+          "claim_ids": [
+            "claim_9"
+          ],
+          "slot_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_27",
+          "funcao": "Presenting corporate justifications and defense against monopoly claims",
+          "narrative_function": "defesa",
+          "camada_narrativa": "autoridade",
+          "visual_pretendido": "quote_card",
+          "target_duration_s": 40,
+          "claim_ids": [
+            "claim_14"
+          ],
+          "slot_ids": [
+            "slot_empresa_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_28",
+          "funcao": "Analyzing market surges in alternative options as inflation symptom",
+          "narrative_function": "escala",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "source_callout",
+          "target_duration_s": 20,
+          "claim_ids": [
+            "claim_15"
+          ],
+          "slot_ids": [
+            "slot_fonte_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_29",
+          "funcao": "Reflecting on personal purchase choices and balancing price versus quality",
+          "narrative_function": "caso",
+          "camada_narrativa": "relato",
+          "visual_pretendido": "footage_real",
+          "target_duration_s": 43,
+          "claim_ids": [
+            "claim_1"
+          ],
+          "slot_ids": [
+            "slot_empresa_2",
+            "slot_preco_1"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_30",
+          "funcao": "Closing community question and promotional sign-off",
+          "narrative_function": "CTA",
+          "camada_narrativa": "transicao",
+          "visual_pretendido": "social_card",
+          "target_duration_s": 19,
+          "claim_ids": [],
+          "slot_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        }
+      ]
+    }
+  ],
+  "slot_adaptations": [
+    {
+      "slot_id": "slot_pais_1",
+      "slot_type": "pais",
+      "original_reference_value": "Brasil",
+      "target_country_value": "United States",
+      "status": "swapped",
+      "claim_id": "claim_5",
+      "notes": "Adapted from Brazilian market context to the United States retail ecosystem."
+    },
+    {
+      "slot_id": "slot_empresa_1",
+      "slot_type": "empresa",
+      "original_reference_value": "Luxottica / EssilorLuxottica",
+      "target_country_value": "EssilorLuxottica",
+      "status": "swapped",
+      "claim_id": "claim_3",
+      "notes": "Same global conglomerate operating directly in the US market."
+    },
+    {
+      "slot_id": "slot_empresa_2",
+      "slot_type": "empresa",
+      "original_reference_value": "Ray-Ban",
+      "target_country_value": "Ray-Ban",
+      "status": "swapped",
+      "claim_id": "claim_5",
+      "notes": "Flagship brand owned by EssilorLuxottica with massive US footprint."
+    },
+    {
+      "slot_id": "slot_empresa_3",
+      "slot_type": "empresa",
+      "original_reference_value": "Óticas Carol",
+      "target_country_value": "LensCrafters / Pearle Vision",
+      "status": "swapped",
+      "claim_id": "claim_5",
+      "notes": "Swapped to major US retail optical chains owned by the conglomerate."
+    },
+    {
+      "slot_id": "slot_empresa_4",
+      "slot_type": "empresa",
+      "original_reference_value": "Warby Parker",
+      "target_country_value": "Warby Parker",
+      "status": "swapped",
+      "claim_id": "claim_9",
+      "notes": "Prominent US direct-to-consumer eyewear disruptor."
+    },
+    {
+      "slot_id": "slot_empresa_5",
+      "slot_type": "empresa",
+      "original_reference_value": "Vincit",
+      "target_country_value": "Zenni Optical",
+      "status": "swapped",
+      "claim_id": "claim_10",
+      "notes": "US-based online optical retailer offering affordable alternatives."
+    },
+    {
+      "slot_id": "slot_preco_1",
+      "slot_type": "preco",
+      "original_reference_value": "300 reais / 600 reais / 200 dólares",
+      "target_country_value": "$100 basic / $300 designer frames",
+      "status": "swapped",
+      "claim_id": "claim_1",
+      "notes": "Converted price points to standard US retail dollar amounts."
+    },
+    {
+      "slot_id": "slot_fonte_1",
+      "slot_type": "fonte",
+      "original_reference_value": "IFec RJ",
+      "target_country_value": "Vision Council of America",
+      "status": "swapped",
+      "claim_id": "claim_15",
+      "notes": "Primary US optical industry market research association."
+    }
+  ],
+  "claims_to_verify": [
+    {
+      "claim_id": "claim_1",
+      "afirmacao_alvo": "Average US retail eyewear prices range between $100 for basic models and $300+ for designer frames.",
+      "tipo_fonte_primaria": "US optical retail pricing surveys and store catalogs",
+      "suggested_url_or_query": "https://www.visioncouncil.org industry reports retail pricing",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_1",
+        "beat_2",
+        "beat_29"
+      ]
+    },
+    {
+      "claim_id": "claim_2",
+      "afirmacao_alvo": "Manufacturing technology for plastic and metal optical frames has remained stable while retail markups increased.",
+      "tipo_fonte_primaria": "Manufacturing trade association cost analysis",
+      "suggested_url_or_query": "US Bureau of Labor Statistics optical goods price index",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_3"
+      ]
+    },
+    {
+      "claim_id": "claim_3",
+      "afirmacao_alvo": "EssilorLuxottica controls major eyewear brands and retail chains simultaneously.",
+      "tipo_fonte_primaria": "SEC filings and corporate annual reports",
+      "suggested_url_or_query": "EssilorLuxottica annual report brand portfolio",
+      "requires_screenshot": true,
+      "beat_ids": [
+        "beat_4",
+        "beat_5",
+        "beat_6"
+      ]
+    },
+    {
+      "claim_id": "claim_4",
+      "afirmacao_alvo": "Leonardo Del Vecchio founded Luxottica in Agordo, Italy in 1961 as a small mold workshop.",
+      "tipo_fonte_primaria": "Company historical archive and official biographical filings",
+      "suggested_url_or_query": "EssilorLuxottica history Agordo 1961",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_8"
+      ]
+    },
+    {
+      "claim_id": "claim_5",
+      "afirmacao_alvo": "Luxottica acquired LensCrafters in 1995 and Ray-Ban in 1999 to establish vertical integration in the US.",
+      "tipo_fonte_primaria": "Corporate acquisition press releases and SEC filings",
+      "suggested_url_or_query": "Luxottica acquisition LensCrafters RayBan SEC filings",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_9",
+        "beat_10"
+      ]
+    },
+    {
+      "claim_id": "claim_6",
+      "afirmacao_alvo": "The 2018 merger of Essilor and Luxottica united lens manufacturing and frame dominance.",
+      "tipo_fonte_primaria": "European Commission and FTC merger clearance documents",
+      "suggested_url_or_query": "Essilor Luxottica merger antitrust clearance European Commission FTC",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_11"
+      ]
+    },
+    {
+      "claim_id": "claim_7",
+      "afirmacao_alvo": "Retail dominance in optical chains eliminates genuine price competition for consumers.",
+      "tipo_fonte_primaria": "Federal Trade Commission market competition studies",
+      "suggested_url_or_query": "FTC optical market competition report",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_13",
+        "beat_14",
+        "beat_20"
+      ]
+    },
+    {
+      "claim_id": "claim_8",
+      "afirmacao_alvo": "Independent eyewear brands face distribution barriers due to exclusive licensing agreements.",
+      "tipo_fonte_primaria": "Antitrust lawsuits and court documents",
+      "suggested_url_or_query": "eyewear antitrust lawsuit retail distribution barriers",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_15"
+      ]
+    },
+    {
+      "claim_id": "claim_9",
+      "afirmacao_alvo": "Direct-to-consumer brands like Warby Parker bypass traditional retail markups.",
+      "tipo_fonte_primaria": "Financial disclosures and investor relations reports",
+      "suggested_url_or_query": "Warby Parker investor relations financial margins",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_16",
+        "beat_17",
+        "beat_26"
+      ]
+    },
+    {
+      "claim_id": "claim_10",
+      "afirmacao_alvo": "Online independent optical retailers offer fair-priced alternatives in the US market.",
+      "tipo_fonte_primaria": "Consumer Reports market analysis on online glasses",
+      "suggested_url_or_query": "Consumer Reports prescription glasses cost comparison",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_18",
+        "beat_19"
+      ]
+    },
+    {
+      "claim_id": "claim_11",
+      "afirmacao_alvo": "Antitrust scrutiny has targeted vision insurance bundling and retail practices in the US.",
+      "tipo_fonte_primaria": "Class action lawsuits and state attorney general filings",
+      "suggested_url_or_query": "vision insurance antitrust lawsuit class action",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_21",
+        "beat_22"
+      ]
+    },
+    {
+      "claim_id": "claim_12",
+      "afirmacao_alvo": "Certain luxury brands have migrated licensing agreements away from dominant conglomerates.",
+      "tipo_fonte_primaria": "Fashion industry business news and brand licensing announcements",
+      "suggested_url_or_query": "luxury brand eyewear license switch business of fashion",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_23",
+        "beat_24"
+      ]
+    },
+    {
+      "claim_id": "claim_13",
+      "afirmacao_alvo": "Regulatory agencies continue monitoring vertical integration in the optical sector.",
+      "tipo_fonte_primaria": "Federal Trade Commission official policy statements",
+      "suggested_url_or_query": "FTC vertical mergers guidelines optical industry",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_25"
+      ]
+    },
+    {
+      "claim_id": "claim_14",
+      "afirmacao_alvo": "Corporate defense statements argue vertical integration improves supply chain efficiency.",
+      "tipo_fonte_primaria": "EssilorLuxottica official press statements and public defense",
+      "suggested_url_or_query": "EssilorLuxottica response to monopoly claims",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_27"
+      ]
+    },
+    {
+      "claim_id": "claim_15",
+      "afirmacao_alvo": "The Vision Council provides annual industry data tracking eyewear purchasing trends in the US.",
+      "tipo_fonte_primaria": "The Vision Council market research publications",
+      "suggested_url_or_query": "The Vision Council market report optical industry trends",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_28"
+      ]
+    }
+  ]
+}

@@ -1085,10 +1085,10 @@
         {
           "beat_id": "b_204",
           "camada_narrativa": "relato",
-          "narration_text": "On Hacker News, an American consumer posting under the username sftwds described visiting a LensCrafters-style store for an eye exam promotion and walking out with a prescription that omitted their pupillary distance. Without that measurement printed on the slip, ordering a low-cost pair online becomes an immediate headache — nudging shoppers back toward the store counter.",
+          "narration_text": "In an individual 2019 Hacker News post, one American shopper posting under the username sftwds described visiting a LensCrafters-style store for an eye exam promotion and walking out with a prescription that did not list their pupillary distance. That single consumer account does not prove a universal policy — yet it illustrates a real friction point shoppers often mention before we even look at what fashion logos add to the bill.",
           "voice_direction": "calm_explanatory",
           "empresa_nomeada": false,
-          "is_open_loop": false,
+          "is_open_loop": true,
           "black_beat_after": false,
           "fonte": {
             "nome": "Hacker News — comment by sftwds",
@@ -1124,7 +1124,7 @@
           },
           "audio": {
             "audio_url": "",
-            "duration_ms": 21538,
+            "duration_ms": 27307,
             "word_timestamps": [],
             "sfx": []
           },
@@ -1134,9 +1134,9 @@
           "is_cta_bridge": false
         },
         {
-          "beat_id": "b_205",
-          "camada_narrativa": "comentario",
-          "narration_text": "Then there is the logo stamped on the temple. Most shoppers assume a Prada, Versace, or Dolce & Gabbana frame was engineered inside a fashion house in Milan. In reality, fashion houses rarely own eyewear factories. They rent their names to an optical manufacturer — and those licensing contracts carry steep built-in fees that land straight on your receipt.",
+          "beat_id": "b_290",
+          "camada_narrativa": "transicao",
+          "narration_text": "Before we break down the luxury licensing royalties inside SEC filings and hear the company's official defense, take a second to subscribe if you want more investigations built strictly on primary documents — SEC reports, antitrust decisions, and real receipts instead of internet rumors. If you enjoy seeing how hidden corporate structures shape everyday prices, check out our companion breakdown linked below. Now, let's follow the logo stamped on the temple.",
           "voice_direction": "calm_explanatory",
           "empresa_nomeada": false,
           "is_open_loop": false,
@@ -1167,7 +1167,50 @@
           },
           "audio": {
             "audio_url": "",
-            "duration_ms": 22692,
+            "duration_ms": 27307,
+            "word_timestamps": [],
+            "sfx": []
+          },
+          "claim_id": null,
+          "is_central_question": false,
+          "is_reversal": false,
+          "is_cta_bridge": true
+        },
+        {
+          "beat_id": "b_205",
+          "camada_narrativa": "comentario",
+          "narration_text": "Most shoppers assume a Prada, Versace, or Dolce & Gabbana frame was engineered inside a fashion house in Milan. In reality, fashion houses rarely own eyewear factories. They rent their names to an optical manufacturer — and those licensing contracts carry steep built-in fees that land straight on your receipt.",
+          "voice_direction": "calm_explanatory",
+          "empresa_nomeada": false,
+          "is_open_loop": false,
+          "black_beat_after": false,
+          "fonte": null,
+          "relato": null,
+          "autoridade": null,
+          "media": {
+            "visual_type": "footage_real",
+            "origem_url": "",
+            "credito": "",
+            "licenca": "proprio",
+            "highlight_boxes": [],
+            "mute_narration": false,
+            "asset_id": null,
+            "search_query_en": "",
+            "candidates": [],
+            "selected_candidate_id": null,
+            "visual_props": null,
+            "visual_events_ms": [],
+            "claim_id": null,
+            "openclip_score": null,
+            "perceptual_hash": null,
+            "asset_origin_kind": null,
+            "is_illustration": false,
+            "screenshot_url": "",
+            "screenshot_captured_at": ""
+          },
+          "audio": {
+            "audio_url": "",
+            "duration_ms": 19230,
             "word_timestamps": [],
             "sfx": []
           },
@@ -1273,7 +1316,7 @@
         {
           "beat_id": "b_208",
           "camada_narrativa": "comentario",
-          "narration_text": "Now let's be crystal clear about one thing: this is not illegal fraud. Paying royalties to Prada is legal. Owning retail chains and lens factories is legal. Merging with Essilor was explicitly cleared by antitrust authorities in both Europe and the United States. The real question is not whether the company broke the law — it is what happens to ordinary people when a legal monopoly prices a medical necessity like a luxury handbag.",
+          "narration_text": "Now let's be crystal clear about one thing: this is not illegal fraud. Paying royalties to Prada is legal. Owning retail chains and lens factories is legal. Merging with Essilor was explicitly cleared by antitrust authorities in both Europe and the United States. The real question is not whether the company broke the law — it is why EssilorLuxottica and regulators argue this vertical structure actually works, and what it means for American households.",
           "voice_direction": "calm_explanatory",
           "empresa_nomeada": false,
           "is_open_loop": true,
@@ -1312,49 +1355,6 @@
           "is_central_question": false,
           "is_reversal": true,
           "is_cta_bridge": false
-        },
-        {
-          "beat_id": "b_290",
-          "camada_narrativa": "transicao",
-          "narration_text": "Before we hear the company's official defense and see how these prices hit American households, take a second to subscribe if you want more investigations built strictly on primary filings — SEC reports, antitrust decisions, and real receipts instead of internet rumors. If you enjoy seeing how hidden corporate structures shape everyday prices, check out our companion breakdown linked below. Now, let's look at the other side of the ledger: why EssilorLuxottica and European regulators argue this vertical model actually works.",
-          "voice_direction": "calm_explanatory",
-          "empresa_nomeada": false,
-          "is_open_loop": false,
-          "black_beat_after": false,
-          "fonte": null,
-          "relato": null,
-          "autoridade": null,
-          "media": {
-            "visual_type": "footage_real",
-            "origem_url": "",
-            "credito": "",
-            "licenca": "proprio",
-            "highlight_boxes": [],
-            "mute_narration": false,
-            "asset_id": null,
-            "search_query_en": "",
-            "candidates": [],
-            "selected_candidate_id": null,
-            "visual_props": null,
-            "visual_events_ms": [],
-            "claim_id": null,
-            "openclip_score": null,
-            "perceptual_hash": null,
-            "asset_origin_kind": null,
-            "is_illustration": false,
-            "screenshot_url": "",
-            "screenshot_captured_at": ""
-          },
-          "audio": {
-            "audio_url": "",
-            "duration_ms": 31153,
-            "word_timestamps": [],
-            "sfx": []
-          },
-          "claim_id": null,
-          "is_central_question": false,
-          "is_reversal": false,
-          "is_cta_bridge": true
         }
       ]
     },
@@ -1734,7 +1734,7 @@
         {
           "beat_id": "b_307",
           "camada_narrativa": "dado",
-          "narration_text": "According to KFF's national tracking of Americans' challenges with health care costs, about three in ten — twenty-eight percent of U.S. adults — report that in the past twelve months they have skipped or postponed getting health care they needed simply because of the cost. That survey covers Americans delaying doctor visits, dental work, prescriptions, and routine care because out-of-pocket bills pile up faster than household budgets.",
+          "narration_text": "According to KFF's national survey on general health care costs — covering overall medical care, not eyeglasses alone — about three in ten, or twenty-eight percent of U.S. adults, say that in the past twelve months they have skipped or postponed getting needed health care simply because of the cost. That broader affordability strain shows how tight out-of-pocket budgets already are across American households.",
           "voice_direction": "calm_explanatory",
           "empresa_nomeada": false,
           "is_open_loop": false,
@@ -1769,7 +1769,7 @@
           },
           "audio": {
             "audio_url": "",
-            "duration_ms": 25769,
+            "duration_ms": 24615,
             "word_timestamps": [],
             "sfx": []
           },
@@ -1781,7 +1781,7 @@
         {
           "beat_id": "b_307b",
           "camada_narrativa": "relato",
-          "narration_text": "Now connect that national affordability pressure back to the everyday friction American shoppers describe online. Remember the Hacker News commenter sftwds who paid for an eye exam at a LensCrafters-style store only to find the pupillary distance left off the prescription slip. Small administrative barriers rarely make headlines, yet they are precisely how an incumbent retail network keeps price-sensitive customers from comparison shopping online.",
+          "narration_text": "In that broader affordability context, individual consumer stories resonate quickly. In that 2019 Hacker News post, commenter sftwds described leaving an exam without a pupillary distance measurement on the slip. While one individual 2019 account is not proof of an industry-wide rule, it shows why even small friction can discourage price-sensitive shoppers from comparing options online.",
           "voice_direction": "calm_explanatory",
           "empresa_nomeada": false,
           "is_open_loop": false,
@@ -1820,7 +1820,7 @@
           },
           "audio": {
             "audio_url": "",
-            "duration_ms": 24615,
+            "duration_ms": 21538,
             "word_timestamps": [],
             "sfx": []
           },

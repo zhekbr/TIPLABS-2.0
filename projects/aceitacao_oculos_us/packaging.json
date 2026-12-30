@@ -1,0 +1,30 @@
+{
+  "perfil": "US",
+  "idioma": "en-US",
+  "reference_title": "A Farsa da Indústria dos Óculos.. (E como ela te faz de TROUXA)",
+  "reference_thumbnail_url": "https://i.ytimg.com/vi_webp/4kQtKFZ0Ru4/maxresdefault.webp",
+  "options": [
+    {
+      "option_id": 1,
+      "title": "The Eyewear Illusion: How One Monopoly Forces You To Pay $300 For Plastic",
+      "thumbnail_text": "MONOPOLY",
+      "promise": "Exposing the hidden conglomerate controlling every major frame brand and forcing massive retail price inflation.",
+      "angle": "Anti-monopoly investigative expose focusing on corporate control."
+    },
+    {
+      "option_id": 2,
+      "title": "Why Your Designer Glasses Actually Cost $5 To Make",
+      "thumbnail_text": "SCAM",
+      "promise": "Breaking down the supply chain monopoly behind luxury frames and showing how consumers are overcharged.",
+      "angle": "Consumer awareness and financial unfairness angle."
+    },
+    {
+      "option_id": 3,
+      "title": "The Secret Syndicate Controlling Every Pair of Glasses You Own",
+      "thumbnail_text": "TRAP",
+      "promise": "Revealing the massive vertical integration strategy that eliminated true competition in the optical market.",
+      "angle": "Deep-dive investigative narrative about corporate dominance."
+    }
+  ],
+  "selected_option_id": 1
+}

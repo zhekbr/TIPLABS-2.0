@@ -1,0 +1,491 @@
+{
+  "perfil": "US",
+  "idioma": "en-US",
+  "selected_title": "The Pharmacy Data Trap You Fail To Notice Every Single Day",
+  "topic_domain": "Pharmaceutical retail data harvesting & pricing regulation",
+  "mechanism_one_sentence": "Retail drugstores manufacture inflated baseline reference prices to frame ordinary market values as massive discounts, trading those illusory price cuts for comprehensive consumer health data harvesting.",
+  "mechanism_exists_in_target_country": true,
+  "country_applicability_notes": "Major US pharmacy chains like CVS and Walgreens utilize loyalty programs and manufacturer pricing structures to collect prescription history and biometric profiles, regulated by state privacy laws and FTC guidelines.",
+  "cta_position_pct": 67.0,
+  "target_total_minutes": 17.3,
+  "mirror_rhythm_summary": "146 cenas detectadas | troca média 7.1s | footage/retrato 63.9% vs gráfico/doc/prop 36.1%",
+  "chapters": [
+    {
+      "chapter_id": "ch_1",
+      "kind": "hook",
+      "title": "The Checkout Interrogation You Ignore",
+      "target_duration_s": 55,
+      "beats": [
+        {
+          "beat_id": "beat_1",
+          "funcao": "Introduce everyday checkout request",
+          "narrative_function": "anomalia",
+          "camada_narrativa": "relato",
+          "visual_pretendido": "footage_real",
+          "target_duration_s": 12,
+          "claim_ids": [
+            "cl_1"
+          ],
+          "slot_ids": [
+            "slot_pais",
+            "slot_empresa"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_2",
+          "funcao": "Demonstrate widespread perks justification",
+          "narrative_function": "escala",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "broll_stock",
+          "target_duration_s": 15,
+          "claim_ids": [
+            "cl_1"
+          ],
+          "slot_ids": [
+            "slot_empresa"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_3",
+          "funcao": "Establish focal anomaly and central question",
+          "narrative_function": "mecanismo",
+          "camada_narrativa": "mecanismo",
+          "visual_pretendido": "animated_chart",
+          "target_duration_s": 18,
+          "claim_ids": [
+            "cl_2"
+          ],
+          "slot_ids": [
+            "slot_preco"
+          ],
+          "is_open_loop": true,
+          "is_central_question": true,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_4",
+          "funcao": "Cite investigative journalism reports",
+          "narrative_function": "autoridade",
+          "camada_narrativa": "autoridade",
+          "visual_pretendido": "source_callout",
+          "target_duration_s": 34,
+          "claim_ids": [
+            "cl_3"
+          ],
+          "slot_ids": [
+            "slot_fonte"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": true
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch_2",
+      "kind": "conteudo",
+      "title": "State Tax Compliance Versus Corporate Harvesting",
+      "target_duration_s": 237,
+      "beats": [
+        {
+          "beat_id": "beat_5",
+          "funcao": "Contrast tax schemes with pharmacy data extraction",
+          "narrative_function": "defesa",
+          "camada_narrativa": "comentario",
+          "visual_pretendido": "footage_real",
+          "target_duration_s": 47,
+          "claim_ids": [
+            "cl_4"
+          ],
+          "slot_ids": [
+            "slot_pais"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_6",
+          "funcao": "Trace geographic rollout of incentive programs",
+          "narrative_function": "escala",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "map_flyto_3d",
+          "target_duration_s": 38,
+          "claim_ids": [
+            "cl_4"
+          ],
+          "slot_ids": [
+            "slot_pais"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_7",
+          "funcao": "Analyze expert testimonies on behavioral profiles",
+          "narrative_function": "caso",
+          "camada_narrativa": "relato",
+          "visual_pretendido": "documento_destaque",
+          "target_duration_s": 127,
+          "claim_ids": [
+            "cl_5"
+          ],
+          "slot_ids": [
+            "slot_fonte",
+            "slot_relato"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch_3",
+      "kind": "conteudo",
+      "title": "Inside the Pharmacy Data Monetization Engine",
+      "target_duration_s": 170,
+      "beats": [
+        {
+          "beat_id": "beat_8",
+          "funcao": "Expose business model of monetizing consumer data",
+          "narrative_function": "autoridade",
+          "camada_narrativa": "autoridade",
+          "visual_pretendido": "quote_card",
+          "target_duration_s": 141,
+          "claim_ids": [
+            "cl_6"
+          ],
+          "slot_ids": [
+            "slot_empresa"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_9",
+          "funcao": "Quantify magnitude of captured consumer profiles",
+          "narrative_function": "escala",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "pdf_academico",
+          "target_duration_s": 29,
+          "claim_ids": [
+            "cl_6"
+          ],
+          "slot_ids": [
+            "slot_empresa"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": true
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch_4",
+      "kind": "cta_ponte",
+      "title": "The Illusion of Massive Retail Discounts",
+      "target_duration_s": 574,
+      "beats": [
+        {
+          "beat_id": "beat_10",
+          "funcao": "Unpack psychological friction of data collection",
+          "narrative_function": "mecanismo",
+          "camada_narrativa": "mecanismo",
+          "visual_pretendido": "colagem_2_5d",
+          "target_duration_s": 80,
+          "claim_ids": [
+            "cl_7"
+          ],
+          "slot_ids": [
+            "slot_preco"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_11",
+          "funcao": "Deconstruct pricing tables versus actual market values",
+          "narrative_function": "caso",
+          "camada_narrativa": "relato",
+          "visual_pretendido": "investigation_corkboard",
+          "target_duration_s": 115,
+          "claim_ids": [
+            "cl_8"
+          ],
+          "slot_ids": [
+            "slot_empresa",
+            "slot_produto",
+            "slot_preco"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_12",
+          "funcao": "Reveal core deception of baseline reference prices",
+          "narrative_function": "consequencia",
+          "camada_narrativa": "comentario",
+          "visual_pretendido": "footage_real",
+          "target_duration_s": 37,
+          "claim_ids": [
+            "cl_8"
+          ],
+          "slot_ids": [
+            "slot_preco"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_13",
+          "funcao": "Integrate sponsor advertisement",
+          "narrative_function": "CTA",
+          "camada_narrativa": "transicao",
+          "visual_pretendido": "colagem_2_5d",
+          "target_duration_s": 95,
+          "claim_ids": [],
+          "slot_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_14",
+          "funcao": "Examine institutional pushback and legal investigations",
+          "narrative_function": "mecanismo",
+          "camada_narrativa": "autoridade",
+          "visual_pretendido": "documento_destaque",
+          "target_duration_s": 141,
+          "claim_ids": [
+            "cl_9"
+          ],
+          "slot_ids": [
+            "slot_lei",
+            "slot_relato"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_15",
+          "funcao": "Provide actionable consumer defense steps",
+          "narrative_function": "defesa",
+          "camada_narrativa": "comentario",
+          "visual_pretendido": "footage_real",
+          "target_duration_s": 55,
+          "claim_ids": [
+            "cl_9"
+          ],
+          "slot_ids": [
+            "slot_empresa",
+            "slot_lei"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_16",
+          "funcao": "Summarize systemic ethical concerns and transition",
+          "narrative_function": "ponte",
+          "camada_narrativa": "transicao",
+          "visual_pretendido": "broll_stock",
+          "target_duration_s": 36,
+          "claim_ids": [],
+          "slot_ids": [],
+          "is_open_loop": true,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "beat_17",
+          "funcao": "Deliver closing sign-off and end-screen direction",
+          "narrative_function": "CTA",
+          "camada_narrativa": "transicao",
+          "visual_pretendido": "social_card",
+          "target_duration_s": 15,
+          "claim_ids": [],
+          "slot_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        }
+      ]
+    }
+  ],
+  "slot_adaptations": [
+    {
+      "slot_id": "slot_pais",
+      "slot_type": "pais",
+      "original_reference_value": "Brasil",
+      "target_country_value": "United States",
+      "status": "swapped",
+      "claim_id": "cl_4",
+      "notes": "Swapped from Brazil to the United States retail pharmacy ecosystem."
+    },
+    {
+      "slot_id": "slot_empresa",
+      "slot_type": "empresa",
+      "original_reference_value": "RaiaDrogasil e Araújo",
+      "target_country_value": "CVS Health and Walgreens Boots Alliance",
+      "status": "swapped",
+      "claim_id": "cl_1",
+      "notes": "Replaced Brazilian drugstore chains with major US pharmacy giants."
+    },
+    {
+      "slot_id": "slot_produto",
+      "slot_type": "produto",
+      "original_reference_value": "Nimesulida",
+      "target_country_value": "Atorvastatin (Generic Lipitor)",
+      "status": "swapped",
+      "claim_id": "cl_8",
+      "notes": "Replaced generic anti-inflammatory with a widely dispensed US generic prescription medication."
+    },
+    {
+      "slot_id": "slot_preco",
+      "slot_type": "preco",
+      "original_reference_value": "R$31,78 para R$8,50",
+      "target_country_value": "$45.00 to $10.00",
+      "status": "swapped",
+      "claim_id": "cl_2",
+      "notes": "Adapted baseline inflated retail price versus promotional club price in US dollars."
+    },
+    {
+      "slot_id": "slot_lei",
+      "slot_type": "lei",
+      "original_reference_value": "Tabela CMED e LGPD",
+      "target_country_value": "FTC Act Section 5 and HIPAA/CCPA",
+      "status": "swapped",
+      "claim_id": "cl_9",
+      "notes": "Swapped Brazilian drug pricing and data laws for US Federal Trade Commission regulations and state privacy laws."
+    },
+    {
+      "slot_id": "slot_fonte",
+      "slot_type": "fonte",
+      "original_reference_value": "Notícias UOL e jornalista Amanda Rossi",
+      "target_country_value": "The Markup and investigative journalist Cordoba",
+      "status": "swapped",
+      "claim_id": "cl_3",
+      "notes": "Replaced UOL journalist with recognized US investigative reporting outlets."
+    },
+    {
+      "slot_id": "slot_relato",
+      "slot_type": "relato",
+      "original_reference_value": "Promotor Fernando Abreu e Assembleia Legislativa de São Paulo",
+      "target_country_value": "FTC Enforcement Division and California Attorney General",
+      "status": "swapped",
+      "claim_id": "cl_5",
+      "notes": "Swapped Brazilian state prosecutors for US federal and state regulatory authorities."
+    }
+  ],
+  "claims_to_verify": [
+    {
+      "claim_id": "cl_1",
+      "afirmacao_alvo": "Major US pharmacy chains collect customer loyalty identifiers and phone numbers at nearly every point of sale.",
+      "tipo_fonte_primaria": "CVS Health and Walgreens Corporate Annual Reports (SEC Form 10-K)",
+      "suggested_url_or_query": "site:sec.gov CVS Health Form 10-K loyalty program data collection",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_1",
+        "beat_2"
+      ]
+    },
+    {
+      "claim_id": "cl_2",
+      "afirmacao_alvo": "Retail drugstores advertise steep percentage discounts exceeding 70% off baseline cash prices.",
+      "tipo_fonte_primaria": "Official US pharmacy retail pricing disclosures and GoodRx market analysis",
+      "suggested_url_or_query": "site:goodrx.com retail pharmacy cash price inflation study",
+      "requires_screenshot": true,
+      "beat_ids": [
+        "beat_3"
+      ]
+    },
+    {
+      "claim_id": "cl_3",
+      "afirmacao_alvo": "Investigative reports reveal that loyalty programs track granular purchasing habits and medical history.",
+      "tipo_fonte_primaria": "The Markup / ProPublica investigative reporting on health data tracking",
+      "suggested_url_or_query": "site:themarkup.org pharmacy tracker data collection investigation",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_4"
+      ]
+    },
+    {
+      "claim_id": "cl_4",
+      "afirmacao_alvo": "State tax compliance programs differ fundamentally from private corporate data harvesting models.",
+      "tipo_fonte_primaria": "State Department of Revenue official guidelines on tax identification programs",
+      "suggested_url_or_query": "site:gov state tax receipt program official guidelines",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_5",
+        "beat_6"
+      ]
+    },
+    {
+      "claim_id": "cl_5",
+      "afirmacao_alvo": "Consumer profiles retained by retail networks span years of transaction records and specific medication purchases.",
+      "tipo_fonte_primaria": "Federal Trade Commission (FTC) policy statement on health data privacy breaches",
+      "suggested_url_or_query": "site:ftc.gov health data commercial surveillance report",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_7"
+      ]
+    },
+    {
+      "claim_id": "cl_6",
+      "afirmacao_alvo": "Retail media subsidiaries monetize aggregated consumer health profiles to third-party data brokers and advertisers.",
+      "tipo_fonte_primaria": "SEC Filings regarding Retail Media Networks (CVS Media Exchange / Walgreens Advertising Group)",
+      "suggested_url_or_query": "site:sec.gov CVS Media Exchange revenue monetization filing",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_8",
+        "beat_9"
+      ]
+    },
+    {
+      "claim_id": "cl_7",
+      "afirmacao_alvo": "Psychological friction of sharing personal data is easily bypassed by offering immediate percentage discounts.",
+      "tipo_fonte_primaria": "Journal of Consumer Research study on retail discount perception and privacy trade-offs",
+      "suggested_url_or_query": "academic peer-reviewed study privacy calculus retail discount loyalty",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_10"
+      ]
+    },
+    {
+      "claim_id": "cl_8",
+      "afirmacao_alvo": "Baseline cash prices for common generic medications are artificially inflated to create an illusion of massive savings.",
+      "tipo_fonte_primaria": "Centers for Medicare & Medicaid Services (CMS) National Health Expenditure Data",
+      "suggested_url_or_query": "site:cms.gov national prescription drug pricing benchmark report",
+      "requires_screenshot": true,
+      "beat_ids": [
+        "beat_11",
+        "beat_12"
+      ]
+    },
+    {
+      "claim_id": "cl_9",
+      "afirmacao_alvo": "Regulatory bodies and state attorneys general have initiated investigations into abusive retail health data harvesting practices.",
+      "tipo_fonte_primaria": "Federal Trade Commission (FTC) enforcement actions and State Attorney General press releases",
+      "suggested_url_or_query": "site:ftc.gov press release health apps data privacy enforcement",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "beat_14",
+        "beat_15"
+      ]
+    }
+  ]
+}

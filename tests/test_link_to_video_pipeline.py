@@ -251,3 +251,145 @@ def test_link_to_video_stops_at_gate1_gate2_and_missing_mechanism(tmp_path: Path
     )
     assert r3.stopped_at == "MECANISMO_INEXISTENTE_NO_PAIS"
     assert not production_called
+
+
+def test_rhythm_metrics_and_skeleton_anticopy_and_slot_mirror(tmp_path: Path) -> None:
+    """Valida métricas de ritmo da Impressão Digital, trava anti-cópia (>8 palavras) no Esqueleto
+    e renderização de slots trocados/cortados no `esqueleto.md`."""
+    from tiplabs.pipeline.models import (
+        ClassifiedScene,
+        FingerprintBeat,
+        FingerprintChapter,
+        SlotAdaptation,
+        StructuralFingerprint,
+        SwapSlot,
+    )
+    from tiplabs.pipeline.reference_analyzer import compute_rhythm_metrics
+
+    scenes = [
+        ClassifiedScene(scene_index=0, start_s=0.0, end_s=8.0, duration_s=8.0, visual_type="prop", narrative_function="anomalia"),
+        ClassifiedScene(scene_index=1, start_s=8.0, end_s=18.0, duration_s=10.0, visual_type="documento", narrative_function="escala"),
+        ClassifiedScene(scene_index=2, start_s=18.0, end_s=32.0, duration_s=14.0, visual_type="footage", narrative_function="mecanismo"),
+        ClassifiedScene(scene_index=3, start_s=32.0, end_s=50.0, duration_s=18.0, visual_type="grafico", narrative_function="caso"),
+        ClassifiedScene(scene_index=4, start_s=50.0, end_s=62.0, duration_s=12.0, visual_type="pergunta", narrative_function="ponte"),
+    ]
+    beats = [
+        FingerprintBeat(order=1, beat_id="rb_01", chapter_id="hook", narrative_function="anomalia", visual_type="prop", start_s=0.0, end_s=8.0, duration_s=8.0),
+        FingerprintBeat(order=2, beat_id="rb_02", chapter_id="hook", narrative_function="ponte", visual_type="pergunta", start_s=50.0, end_s=62.0, duration_s=12.0, is_central_question=True, is_open_loop=True),
+        FingerprintBeat(order=3, beat_id="rb_03", chapter_id="cta", narrative_function="CTA", visual_type="footage", start_s=352.0, end_s=370.0, duration_s=18.0, is_cta=True),
+    ]
+    rhythm = compute_rhythm_metrics(
+        duration_s=840.0,
+        total_scenes_detected=120,
+        classified_scenes=scenes,
+        fingerprint_beats=beats,
+    )
+    assert rhythm.total_scenes_detected == 120
+    assert rhythm.avg_visual_change_s == 7.0
+    assert rhythm.pct_footage == 20.0
+    assert rhythm.pct_grafico_documento == 60.0
+    assert rhythm.central_questions_position_s == 50.0
+    assert rhythm.cta_position_pct == 41.9
+
+    # Trava anti-cópia (>8 palavras) deve bloquear esqueleto que copie trecho literal da referência
+    copied_phrase = (
+        "one single company controls almost every major pharmacy benefit manager across the entire country"
+    )
+    ref_with_fp = ReferenceVideo(
+        url="https://www.youtube.com/watch?v=rn9_gsHFZRM",
+        video_id="rn9_gsHFZRM",
+        title="The New Pharmacy SCAM",
+        channel="Elementar",
+        duration_s=840.0,
+        transcript_text=f"Intro text here. {copied_phrase}. More text after.",
+        scenes=scenes,
+        structural_fingerprint=StructuralFingerprint(
+            topic_domain="Pharmacy Benefit Managers & Prescription Pricing",
+            core_mechanism_reference="Middlemen extract rebates from drugmakers while steering patients to owned pharmacies.",
+            chapters=[
+                FingerprintChapter(chapter_id="hook", title="Hook", function="anomalia", start_s=0.0, end_s=62.0, target_duration_s=62),
+            ],
+            beats=beats,
+            rhythm=rhythm,
+            slots_to_swap=[
+                SwapSlot(
+                    slot_id="slot_1",
+                    slot_type="empresa",
+                    original_reference_value="Rede de farmácias BR",
+                    target_country_question="Which U.S. PBM controls the largest pharmacy network?",
+                    beat_ids=["b_001"],
+                )
+            ],
+        ),
+    )
+
+    class _CopyingSkeletonLLM(_MockPipelineLLM):
+        def generate_structured(self, *, system_prompt, user_prompt, response_model, temperature=0.2, agent_name=""):
+            res = super().generate_structured(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                response_model=response_model,
+                temperature=temperature,
+                agent_name=agent_name,
+            )
+            if response_model is SkeletonReport:
+                res.mechanism_one_sentence = f"Exposed: {copied_phrase}."
+            return res
+
+    pipe_copy = LinkToVideoPipeline(
+        projects_root=tmp_path / "proj_copy",
+        output_root=tmp_path / "out_copy",
+        llm_client=_CopyingSkeletonLLM(),
+        ingest_fn=lambda url, wd: ref_with_fp,
+    )
+    with pytest.raises(ValueError, match="anti-cópia"):
+        pipe_copy.run(
+            "https://www.youtube.com/watch?v=rn9_gsHFZRM",
+            perfil_raw="US",
+            idioma_arg="en",
+            selected_option=1,
+            approved_gate=1,
+        )
+
+    # Sem cópia literal + com slot_adaptations -> passa e renderiza tabela de slots no esqueleto.md
+    class _CleanSlotLLM(_MockPipelineLLM):
+        def generate_structured(self, *, system_prompt, user_prompt, response_model, temperature=0.2, agent_name=""):
+            res = super().generate_structured(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                response_model=response_model,
+                temperature=temperature,
+                agent_name=agent_name,
+            )
+            if response_model is SkeletonReport:
+                res.slot_adaptations = [
+                    SlotAdaptation(
+                        slot_id="slot_1",
+                        slot_type="empresa",
+                        original_reference_value="Rede de farmácias BR",
+                        target_country_value="CVS Caremark / Express Scripts / OptumRx",
+                        status="swapped",
+                        claim_id="claim_ftc_pbm_2024",
+                        notes="Verified via FTC 2024 Interim Staff Report on PBMs.",
+                    )
+                ]
+            return res
+
+    pipe_ok = LinkToVideoPipeline(
+        projects_root=tmp_path / "proj_ok",
+        output_root=tmp_path / "out_ok",
+        llm_client=_CleanSlotLLM(),
+        ingest_fn=lambda url, wd: ref_with_fp,
+    )
+    r_ok = pipe_ok.run(
+        "https://www.youtube.com/watch?v=rn9_gsHFZRM",
+        perfil_raw="US",
+        idioma_arg="en",
+        selected_option=1,
+        approved_gate=1,
+    )
+    assert r_ok.stopped_at == "PORTAO_2_ESQUELETO"
+    md_text = (Path(r_ok.project_dir) / "esqueleto.md").read_text(encoding="utf-8")
+    assert "Espelhamento de Slots" in md_text
+    assert "CVS Caremark / Express Scripts / OptumRx" in md_text
+    assert "120 cenas detectadas" in md_text

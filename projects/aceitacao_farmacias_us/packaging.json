@@ -1,0 +1,30 @@
+{
+  "perfil": "US",
+  "idioma": "en-US",
+  "reference_title": "O Novo ESQUEMA das Farmácias (Você está sendo manipulado!)",
+  "reference_thumbnail_url": "https://i.ytimg.com/vi_webp/rn9_gsHFZRM/maxresdefault.webp",
+  "options": [
+    {
+      "option_id": 1,
+      "title": "The Pharmacy Data Trap You Fail To Notice Every Single Day",
+      "thumbnail_text": "FAKE DISCOUNTS",
+      "promise": "Exposing how major US drugstore chains manufacture inflated baseline prices to harvest your private medical history.",
+      "angle": "Regulatory consumer deception and retail data harvesting."
+    },
+    {
+      "option_id": 2,
+      "title": "Why Your Local Drugstore Desperately Wants Your Loyalty ID",
+      "thumbnail_text": "DATA TRAP",
+      "promise": "Revealing the hidden algorithmic tracking behind everyday prescription savings and grocery checkout prompts.",
+      "angle": "Corporate surveillance capitalism hidden inside retail checkout lanes."
+    },
+    {
+      "option_id": 3,
+      "title": "The Hidden Pricing Scam Inside Every Major American Pharmacy",
+      "thumbnail_text": "SCAM",
+      "promise": "Uncovering how massive corporate retailers trade illusory price cuts for deep consumer behavioral profiles.",
+      "angle": "Investigative breakdown of deceptive pharmaceutical marketing laws."
+    }
+  ],
+  "selected_option_id": 1
+}

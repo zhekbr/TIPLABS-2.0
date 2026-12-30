@@ -1312,6 +1312,36 @@ def _normalize_ngram_tokens(text: str) -> list[str]:
     return re.findall(r"[a-zA-Z0-9À-ÿ]+", text.lower())
 
 
+def find_reference_ngram_copies(
+    labeled_texts: list[tuple[str, str]],
+    reference_transcript: str,
+    *,
+    max_literal_ngram: int = 8,
+) -> list[tuple[str, str]]:
+    """Retorna lista de `(label, snippet)` para textos que contêm n-grama literal > `max_literal_ngram`
+    palavras da transcrição de referência. Usado em Packaging, Esqueleto e Roteiro."""
+    ref_tokens = _normalize_ngram_tokens(reference_transcript)
+    window = max_literal_ngram + 1
+    if len(ref_tokens) < window:
+        return []
+
+    ref_ngrams: set[tuple[str, ...]] = {
+        tuple(ref_tokens[i : i + window]) for i in range(len(ref_tokens) - window + 1)
+    }
+
+    hits: list[tuple[str, str]] = []
+    for label, text in labeled_texts:
+        tokens = _normalize_ngram_tokens(text)
+        if len(tokens) < window:
+            continue
+        for i in range(len(tokens) - window + 1):
+            gram = tuple(tokens[i : i + window])
+            if gram in ref_ngrams:
+                hits.append((label, " ".join(gram)))
+                break
+    return hits
+
+
 def check_reference_ngram_overlap(
     flat_beats: list[tuple[Chapter, Beat]],
     reference_transcript: str,

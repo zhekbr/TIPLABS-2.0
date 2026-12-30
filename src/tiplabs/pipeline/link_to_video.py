@@ -25,6 +25,7 @@ from services.api.agents.llm_client import StructuredLLMClient, UnifiedLLMClient
 from services.api.agents.source_verifier import SourceVerifier
 from services.api.config import load_local_env
 from tiplabs.pipeline.models import (
+    ClassifiedScene,
     CutClaimEntry,
     LeanDossierReport,
     PackagingOption,
@@ -34,9 +35,17 @@ from tiplabs.pipeline.models import (
     ReferenceTranscriptSegment,
     ReferenceVideo,
     SkeletonReport,
+    StructuralFingerprint,
+)
+from tiplabs.pipeline.reference_analyzer import (
+    build_structural_fingerprint,
+    classify_scenes_with_vision,
+    detect_and_extract_keyframes,
+    download_reference_proxy,
+    download_reference_thumbnail,
 )
 from tiplabs.schemas import Beat, Chapter, Claim, Fonte, PerfilCanal, VideoScript
-from tiplabs.validator import validate_script
+from tiplabs.validator import find_reference_ngram_copies, validate_script
 
 
 def _slugify(text: str, max_len: int = 48) -> str:
@@ -95,8 +104,11 @@ def default_ingest_youtube(
     work_dir: Path,
     *,
     whisper_model: str = "base",
+    llm_client: Optional[StructuredLLMClient] = None,
+    enable_scene_analysis: bool = True,
 ) -> ReferenceVideo:
-    """Etapa 1 real: yt-dlp (metadados + capítulos + áudio) + faster-whisper local."""
+    """Etapas 1 & 2 reais: yt-dlp (metadados + capítulos + thumbnail + áudio + proxy 360p) +
+    faster-whisper local + PySceneDetect + classificação multimodal de cenas + Impressão Digital Estrutural."""
     work_dir.mkdir(parents=True, exist_ok=True)
     meta_proc = subprocess.run(
         ["yt-dlp", "--dump-single-json", "--no-playlist", "--no-warnings", url],
@@ -109,6 +121,9 @@ def default_ingest_youtube(
 
     meta = json.loads(meta_proc.stdout)
     video_id = str(meta.get("id") or _slugify(url, 16))
+    duration_s = float(meta.get("duration") or 0.0)
+    thumbnail_url = str(meta.get("thumbnail") or "")
+    thumbnail_local = download_reference_thumbnail(thumbnail_url, work_dir / f"{video_id}_thumb.jpg")
     chapters = [
         ReferenceChapter(
             title=str(ch.get("title") or ""),
@@ -224,19 +239,60 @@ def default_ingest_youtube(
             else:
                 idx += 1
 
+    proxy_video_path = ""
+    contact_sheet_paths: list[str] = []
+    classified_scenes: list[ClassifiedScene] = []
+    fingerprint: Optional[StructuralFingerprint] = None
+
+    if enable_scene_analysis:
+        proxy_file = download_reference_proxy(url, video_id, work_dir)
+        total_scenes_detected = 0
+        if proxy_file is not None and proxy_file.exists():
+            proxy_video_path = str(proxy_file)
+            total_scenes_detected, sampled_scenes, sheet_paths = detect_and_extract_keyframes(
+                proxy_file,
+                work_dir,
+                video_id=video_id,
+            )
+            contact_sheet_paths = [str(p) for p in sheet_paths]
+            if llm_client is not None and sampled_scenes:
+                classified_scenes = classify_scenes_with_vision(
+                    sampled_scenes,
+                    sheet_paths,
+                    segments,
+                    llm_client,
+                )
+
+        if llm_client is not None:
+            fingerprint = build_structural_fingerprint(
+                title=str(meta.get("title") or video_id),
+                channel=str(meta.get("channel") or meta.get("uploader") or ""),
+                duration_s=duration_s,
+                chapters=chapters,
+                transcript_text=" ".join(texts),
+                classified_scenes=classified_scenes,
+                total_scenes_detected=total_scenes_detected,
+                llm_client=llm_client,
+            )
+
     return ReferenceVideo(
         url=str(meta.get("webpage_url") or url),
         video_id=video_id,
         title=str(meta.get("title") or video_id),
         channel=str(meta.get("channel") or meta.get("uploader") or ""),
-        duration_s=float(meta.get("duration") or 0.0),
+        duration_s=duration_s,
         view_count=int(meta["view_count"]) if meta.get("view_count") is not None else None,
-        thumbnail_url=str(meta.get("thumbnail") or ""),
+        thumbnail_url=thumbnail_url,
+        thumbnail_local_path=thumbnail_local,
         upload_date=str(meta.get("upload_date") or ""),
         language_detected=lang_detected,
         chapters=chapters,
         transcript_segments=segments,
         transcript_text=" ".join(texts),
+        proxy_video_path=proxy_video_path,
+        contact_sheet_paths=contact_sheet_paths,
+        scenes=classified_scenes,
+        structural_fingerprint=fingerprint,
         ingested_at=datetime.now(timezone.utc).isoformat(),
         transcription_engine=engine_used,
     )
@@ -273,25 +329,43 @@ def _render_skeleton_md(sk: SkeletonReport) -> str:
         else "NÃO — MECANISMO INEXISTENTE NO PAÍS-ALVO (PIPELINE PARADO)"
     )
     lines = [
-        f"# Esqueleto Narrativo — {sk.selected_title} — PORTÃO 2",
+        f"# Esqueleto Narrativo (Espelho) — {sk.selected_title} — PORTÃO 2",
         "",
         f"- **Perfil / Idioma:** `{sk.perfil}` / `{sk.idioma}`",
+        f"- **Domínio / Tema:** {sk.topic_domain or '—'}",
         f"- **Mecanismo em uma frase:** {sk.mechanism_one_sentence}",
         f"- **Aplicabilidade no país-alvo:** {status_pais}",
         f"- **Notas de país:** {sk.country_applicability_notes}",
-        f"- **Posição do CTA / Ponte:** `{sk.cta_position_pct:.0f}%` (janela 40–45%)",
-        f"- **Duração-alvo:** `{sk.target_total_minutes:.0f} min` (faixa 12–15 min)",
+        f"- **Ritmo espelhado da referência:** {sk.mirror_rhythm_summary or '—'}",
+        f"- **Posição do CTA / Ponte:** `{sk.cta_position_pct:.1f}%` (janela 40–45%)",
+        f"- **Duração-alvo:** `{sk.target_total_minutes:.1f} min` (faixa 12–15 min)",
         "",
         "> **PORTÃO 2:** Aprove este esqueleto (`--aprovado-portao 2`) para disparar o Dossiê Enxuto.",
         "",
-        "## Estrutura de Capítulos e Beats",
-        "",
     ]
+
+    if sk.slot_adaptations:
+        lines.extend(
+            [
+                "## Espelhamento de Slots (Método Malandro: Referência → País-Alvo)",
+                "",
+                "| Slot ID | Tipo | Referência Original | Equivalente País-Alvo | Status | Claim ID | Notas |",
+                "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
+            ]
+        )
+        for sl in sk.slot_adaptations:
+            lines.append(
+                f"| `{sl.slot_id}` | `{sl.slot_type}` | {sl.original_reference_value} | "
+                f"{sl.target_country_value or '—'} | `{sl.status}` | `{sl.claim_id or '—'}` | {sl.notes or '—'} |"
+            )
+        lines.append("")
+
+    lines.extend(["## Estrutura de Capítulos e Beats", ""])
     for ch in sk.chapters:
         lines.append(f"### {ch.chapter_id} — {ch.title} (`{ch.kind}`, ~{ch.target_duration_s}s)")
         lines.append("")
-        lines.append("| Beat | Camada | Função | Visual Pretendido | Claims | Flags |")
-        lines.append("| :--- | :--- | :--- | :--- | :--- | :--- |")
+        lines.append("| Beat | Dur. | Função Narrativa | Camada | Papel no Beat | Visual | Slots | Claims | Flags |")
+        lines.append("| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
         for b in ch.beats:
             flags = []
             if b.is_open_loop:
@@ -301,7 +375,9 @@ def _render_skeleton_md(sk: SkeletonReport) -> str:
             if b.black_beat_after:
                 flags.append("black_beat_after")
             lines.append(
-                f"| `{b.beat_id}` | `{b.camada_narrativa}` | {b.funcao} | `{b.visual_pretendido}` | "
+                f"| `{b.beat_id}` | `{b.target_duration_s}s` | `{b.narrative_function or '—'}` | "
+                f"`{b.camada_narrativa}` | {b.funcao} | `{b.visual_pretendido}` | "
+                f"{', '.join(f'`{s}`' for s in b.slot_ids) or '—'} | "
                 f"{', '.join(f'`{c}`' for c in b.claim_ids) or '—'} | {', '.join(flags) or '—'} |"
             )
         lines.append("")
@@ -368,19 +444,26 @@ class LinkToVideoPipeline:
         return self._llm
 
     # ------------------------------------------------------------------
-    # Etapa 1: Ingestão do link
+    # Etapas 1 & 2: Ingestão do link + PySceneDetect + Impressão Digital Estrutural
     # ------------------------------------------------------------------
     def stage1_ingest(self, url: str, project_dir: Path, work_dir: Path) -> ReferenceVideo:
         ref_path = project_dir / "referencia.json"
         if ref_path.exists():
-            return ReferenceVideo.model_validate_json(ref_path.read_text(encoding="utf-8"))
-        ref = self.ingest_fn(url, work_dir)
+            cached = ReferenceVideo.model_validate_json(ref_path.read_text(encoding="utf-8"))
+            if cached.structural_fingerprint is not None or self.ingest_fn is not default_ingest_youtube:
+                return cached
+
+        if self.ingest_fn is default_ingest_youtube:
+            ref = default_ingest_youtube(url, work_dir, llm_client=self._get_llm())
+        else:
+            ref = self.ingest_fn(url, work_dir)
+
         project_dir.mkdir(parents=True, exist_ok=True)
         ref_path.write_text(ref.model_dump_json(indent=2), encoding="utf-8")
         return ref
 
     # ------------------------------------------------------------------
-    # Etapa 2: Packaging (PORTÃO 1)
+    # Etapa 3A: Packaging (PORTÃO 1)
     # ------------------------------------------------------------------
     def stage2_packaging(
         self,
@@ -402,11 +485,20 @@ class LinkToVideoPipeline:
             return pkg
 
         chapters_txt = "\n".join(f"- {c.title} ({c.start_s:.0f}s-{c.end_s:.0f}s)" for c in ref.chapters) or "(none)"
+        fp_summary = ""
+        if ref.structural_fingerprint is not None:
+            fp = ref.structural_fingerprint
+            fp_summary = (
+                f"Detected topic domain: {fp.topic_domain}\n"
+                f"Reference core mechanism: {fp.core_mechanism_reference}\n"
+                f"Slots to swap: {', '.join(f'{s.slot_type}:{s.original_reference_value}' for s in fp.slots_to_swap[:8])}\n"
+            )
         system_prompt = (
             "You are a senior YouTube documentary packaging strategist for TipLabs 2.0 (Elementar grammar). "
-            "Given a reference viral video's title, thumbnail URL, chapters, and summary, generate EXACTLY 3 original "
-            "packaging options adapted to the target channel profile and language. "
-            "Rules: NEVER copy sentences from the reference; thumbnail_text must be 1–2 punchy words; "
+            "Given a reference viral video's title, thumbnail, structural fingerprint, and topic, generate EXACTLY 3 original "
+            "packaging options adapted to the target channel profile and language (Método Malandro: same curiosity mechanism, "
+            "target country entities/prices). "
+            "Rules: NEVER copy any 8+ word sequence from the reference; thumbnail_text must be 1–2 punchy words; "
             "target language must be 100% consistent."
         )
         user_prompt = (
@@ -415,28 +507,57 @@ class LinkToVideoPipeline:
             f"Reference channel: {ref.channel}\n"
             f"Reference duration_s: {ref.duration_s}\n"
             f"Reference thumbnail_url: {ref.thumbnail_url}\n"
+            f"{fp_summary}"
             f"Reference chapters:\n{chapters_txt}\n"
             f"Transcript excerpt (for topic understanding ONLY — never copy phrasing):\n"
             f"{ref.transcript_text[:2500]}"
         )
-        pkg = self._get_llm().generate_structured(
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            response_model=PackagingReport,
-            agent_name="packaging_agent",
-        )
+        llm = self._get_llm()
+        thumb_path = Path(ref.thumbnail_local_path) if ref.thumbnail_local_path else None
+        if (
+            thumb_path is not None
+            and thumb_path.exists()
+            and hasattr(llm, "generate_structured_multimodal")
+        ):
+            pkg = llm.generate_structured_multimodal(  # type: ignore[attr-defined]
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                image_paths=[thumb_path],
+                response_model=PackagingReport,
+                agent_name="packaging_agent",
+            )
+        else:
+            pkg = llm.generate_structured(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                response_model=PackagingReport,
+                agent_name="packaging_agent",
+            )
         pkg.perfil = perfil
         pkg.idioma = idioma
         pkg.reference_title = ref.title
         pkg.reference_thumbnail_url = ref.thumbnail_url
         pkg.selected_option_id = selected_option_id
 
+        # Trava anti-cópia (>8 palavras) no packaging
+        pkg_texts = [
+            (f"option_{o.option_id}_title", o.title) for o in pkg.options
+        ] + [
+            (f"option_{o.option_id}_promise", o.promise) for o in pkg.options
+        ]
+        copy_hits = find_reference_ngram_copies(pkg_texts, ref.transcript_text, max_literal_ngram=8)
+        if copy_hits:
+            raise ValueError(
+                "Packaging reprovado na trava anti-cópia (>8 palavras da referência): "
+                + "; ".join(f"{lbl}: '{snip}'" for lbl, snip in copy_hits)
+            )
+
         pkg_json.write_text(pkg.model_dump_json(indent=2), encoding="utf-8")
         pkg_md.write_text(_render_packaging_md(pkg), encoding="utf-8")
         return pkg
 
     # ------------------------------------------------------------------
-    # Etapa 3: Esqueleto (PORTÃO 2)
+    # Etapa 3B: Espelho -> Esqueleto (PORTÃO 2)
     # ------------------------------------------------------------------
     def stage3_skeleton(
         self,
@@ -456,27 +577,43 @@ class LinkToVideoPipeline:
         )
         chapters_txt = "\n".join(f"- {c.title} ({c.start_s:.0f}s-{c.end_s:.0f}s)" for c in ref.chapters) or "(none)"
 
+        fingerprint_block = ""
+        if ref.structural_fingerprint is not None:
+            fingerprint_block = (
+                "STRUCTURAL FINGERPRINT FROM REFERENCE VIDEO (MIRROR THIS EXACT ORDER, FUNCTIONS, TIMINGS & SLOTS):\n"
+                + ref.structural_fingerprint.model_dump_json(indent=2)
+                + "\n"
+            )
+
         system_prompt = (
-            "You are the Narrative Architect of TipLabs 2.0 (Elementar documentary grammar). "
-            "Extract ONLY the structural skeleton from the reference video and transplant the mechanism to the target country/profile. "
+            "You are the Mirror Narrative Architect of TipLabs 2.0 (Método Malandro + Elementar documentary grammar).\n"
+            "Your job is to MIRROR the exact chapter order, beat functions, visual types, rhythm/durations, "
+            "central question position, open loops, and CTA position from the reference video's `StructuralFingerprint`, "
+            "swapping EVERY country/company/product/price/law/source/story slot to real equivalents in the target country.\n"
             "Mandatory rules:\n"
-            "1. State the core mechanism in ONE clear sentence.\n"
-            "2. Check honestly if this mechanism exists in the target country (`mechanism_exists_in_target_country`). "
+            "1. Stay 100% anchored to THIS reference video's actual topic_domain and mechanism — NEVER reuse examples from another industry.\n"
+            "2. State the core mechanism in ONE clear sentence (`mechanism_one_sentence`).\n"
+            "3. Check honestly if this mechanism exists in the target country (`mechanism_exists_in_target_country`). "
             "If it does NOT exist in the target country, set `mechanism_exists_in_target_country=false` and explain why.\n"
-            "3. Structure: Hook (proof ladder: concrete prop/price -> official document -> authority -> paradox -> 2 central questions after black_beat_after) "
-            "+ 3 content chapters with narrative sandwich (alternate dado/relato/autoridade/comentario/mecanismo — never 3 of the same layer in a row) "
-            "+ CTA/bridge at 40–45% + closing with bridge (12–15 min total).\n"
-            "4. List ONLY the specific `claims_to_verify` needed by the beats, requiring PRIMARY sources (regulators like FTC/EC/SEC, official US stores, court filings, annual reports — NEVER Wikipedia).\n"
-            "5. NEVER copy any 8+ word phrase from the reference transcript."
+            "4. Populate `slot_adaptations` for EVERY slot in `slots_to_swap`: mark status='swapped' when a real target-country equivalent exists, "
+            "'adapted' if the beat changes angle, or 'cut' if no real fact exists in the target country (never invent facts).\n"
+            "5. Mirror the narrative sandwich (alternate dado/relato/autoridade/comentario/mecanismo — never 3 of the same layer in a row), "
+            "Hook proof ladder -> 2 central questions after `black_beat_after`, CTA at 40–45%, closing with bridge.\n"
+            "   - EVERY chapter MUST contain 3–6 concrete `beats` mirroring the reference beats in order (NEVER leave `beats` empty).\n"
+            "   - Use short documentary paradox titles for chapters (NEVER copy YouTube housekeeping titles like 'Already liked the video?').\n"
+            "6. List ONLY the specific `claims_to_verify` needed by the beats, requiring PRIMARY sources "
+            "(regulators like FTC/FDA/EC/SEC/CMS, official US stores/filings, court records, peer-reviewed studies — NEVER Wikipedia).\n"
+            "7. STRICT ANTI-COPY: NEVER copy any 9+ word sequence (>8 words) from the reference transcript."
         )
         user_prompt = (
             f"Target profile: {pkg.perfil} | Target language: {pkg.idioma}\n"
             f"Approved packaging title: {opt.title}\n"
             f"Thumbnail text: {opt.thumbnail_text} | Promise: {opt.promise}\n"
             f"Reference title: {ref.title} (duration: {ref.duration_s:.0f}s)\n"
-            f"Reference chapters:\n{chapters_txt}\n"
-            f"Reference transcript (FOR STRUCTURAL ANALYSIS ONLY — NEVER COPY PHRASES):\n"
-            f"{ref.transcript_text[:6000]}"
+            f"Reference chapters:\n{chapters_txt}\n\n"
+            f"{fingerprint_block}\n"
+            f"Reference transcript excerpt (FOR STRUCTURAL CONTEXT ONLY — NEVER COPY >8 WORDS):\n"
+            f"{ref.transcript_text[:4000]}"
         )
         sk = self._get_llm().generate_structured(
             system_prompt=system_prompt,
@@ -487,6 +624,37 @@ class LinkToVideoPipeline:
         sk.perfil = pkg.perfil
         sk.idioma = pkg.idioma
         sk.selected_title = opt.title
+        if ref.structural_fingerprint is not None:
+            if not sk.topic_domain:
+                sk.topic_domain = ref.structural_fingerprint.topic_domain
+            r = ref.structural_fingerprint.rhythm
+            computed_rhythm = (
+                f"{r.total_scenes_detected} cenas detectadas | troca média {r.avg_visual_change_s}s | "
+                f"footage/retrato {r.pct_footage:.1f}% vs gráfico/doc/prop {r.pct_grafico_documento:.1f}%"
+            )
+            sk.mirror_rhythm_summary = computed_rhythm
+
+        # Trava anti-cópia (>8 palavras) no Esqueleto (Aceitação #3)
+        skeleton_texts: list[tuple[str, str]] = [
+            ("selected_title", sk.selected_title),
+            ("mechanism_one_sentence", sk.mechanism_one_sentence),
+            ("country_applicability_notes", sk.country_applicability_notes),
+        ]
+        for ch in sk.chapters:
+            skeleton_texts.append((f"chapter:{ch.chapter_id}", ch.title))
+            for b in ch.beats:
+                skeleton_texts.append((f"beat:{b.beat_id}", b.funcao))
+        for cl in sk.claims_to_verify:
+            skeleton_texts.append((f"claim:{cl.claim_id}", cl.afirmacao_alvo))
+        for sl in sk.slot_adaptations:
+            skeleton_texts.append((f"slot:{sl.slot_id}", f"{sl.target_country_value} {sl.notes}"))
+
+        copy_hits = find_reference_ngram_copies(skeleton_texts, ref.transcript_text, max_literal_ngram=8)
+        if copy_hits:
+            raise ValueError(
+                "Esqueleto reprovado na trava anti-cópia (>8 palavras da referência): "
+                + "; ".join(f"{lbl}: '{snip}'" for lbl, snip in copy_hits)
+            )
 
         sk_json.write_text(sk.model_dump_json(indent=2), encoding="utf-8")
         sk_md.write_text(_render_skeleton_md(sk), encoding="utf-8")
