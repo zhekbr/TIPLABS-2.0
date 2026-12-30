@@ -1,0 +1,30 @@
+{
+  "perfil": "US",
+  "idioma": "en-US",
+  "reference_title": "A Farsa da Indústria dos Óculos.. (E como ela te faz de TROUXA)",
+  "reference_thumbnail_url": "https://i.ytimg.com/vi_webp/4kQtKFZ0Ru4/maxresdefault.webp",
+  "options": [
+    {
+      "option_id": 1,
+      "title": "Why You Are Overpaying For Every Single Pair of Glasses",
+      "thumbnail_text": "SCAM",
+      "promise": "Exposing the hidden global monopoly that artificially inflates eyewear prices by thousands of percent.",
+      "angle": "Consumer awareness and monopoly exposure"
+    },
+    {
+      "option_id": 2,
+      "title": "The Hidden Empire That Controls Every Brand You Wear",
+      "thumbnail_text": "MONOPOLY",
+      "promise": "Discover how one single conglomerate secretly owns your favorite designer frames and retail stores.",
+      "angle": "Corporate investigation and illusion of choice"
+    },
+    {
+      "option_id": 3,
+      "title": "How a Italian Factory Broke the Global Glasses Cartel",
+      "thumbnail_text": "EXPOSED",
+      "promise": "Trace the rise of the ultimate eyewear giant and learn how new market forces are finally crashing their prices.",
+      "angle": "Historical rise and impending disruption"
+    }
+  ],
+  "selected_option_id": 1
+}

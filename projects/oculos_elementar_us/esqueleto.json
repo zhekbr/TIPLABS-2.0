@@ -1,0 +1,304 @@
+{
+  "perfil": "US",
+  "idioma": "en-US",
+  "selected_title": "Why You Are Overpaying For Every Single Pair of Glasses",
+  "mechanism_one_sentence": "A single vertically integrated conglomerate acquires competing brands, retail chains, and vision insurance providers to mask an artificial monopoly and inflate eyewear prices by thousands of percent.",
+  "mechanism_exists_in_target_country": true,
+  "country_applicability_notes": "EssilorLuxottica operates heavily in the United States, owning major retail chains like LensCrafters, Sunglass Hut, Pearle Vision, and vision insurance giant EyeMed.",
+  "cta_position_pct": 42.5,
+  "target_total_minutes": 14.0,
+  "chapters": [
+    {
+      "chapter_id": "ch1",
+      "kind": "hook",
+      "title": "The Optical Illusion",
+      "target_duration_s": 150,
+      "beats": [
+        {
+          "beat_id": "b1_1",
+          "funcao": "Apresentar prop concreto e preço absurdo de uma armação comum",
+          "camada_narrativa": "relato",
+          "visual_pretendido": "footage_real",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b1_2",
+          "funcao": "Exibir documento oficial de registros corporativos mostrando marcas irmãs",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "documento_destaque",
+          "claim_ids": [
+            "c_lux_brands"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b1_3",
+          "funcao": "Trazer autoridade acadêmica sobre a inflação paradoxal do setor",
+          "camada_narrativa": "autoridade",
+          "visual_pretendido": "quote_card",
+          "claim_ids": [
+            "c_tim_wu"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b1_4",
+          "funcao": "Apresentar o paradoxo de produtos tecnológicos barateando enquanto óculos encarecem",
+          "camada_narrativa": "comentario",
+          "visual_pretendido": "animated_chart",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b1_5",
+          "funcao": "Lançar as 2 perguntas centrais após corte em preto",
+          "camada_narrativa": "mecanismo",
+          "visual_pretendido": "broll_stock",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": true,
+          "black_beat_after": true
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch2",
+      "kind": "conteudo",
+      "title": "Building the Empire",
+      "target_duration_s": 350,
+      "beats": [
+        {
+          "beat_id": "b2_1",
+          "funcao": "Explicar o modelo de integração vertical iniciado na Italia",
+          "camada_narrativa": "mecanismo",
+          "visual_pretendido": "investigation_corkboard",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b2_2",
+          "funcao": "Mostrar dados de aquisições de marcas icônicas de luxo e esporte",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "animated_chart",
+          "claim_ids": [
+            "c_acquisitions"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b2_3",
+          "funcao": "Relatar como o reposicionamento de marcas alterou a percepção de valor",
+          "camada_narrativa": "relato",
+          "visual_pretendido": "footage_real",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b2_4",
+          "funcao": "Citar analistas de mercado sobre o controle da cadeia de suprimentos",
+          "camada_narrativa": "autoridade",
+          "visual_pretendido": "source_callout",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b2_5",
+          "funcao": "Comentar o impacto do domínio do varejo e das redes de seguro",
+          "camada_narrativa": "comentario",
+          "visual_pretendido": "colagem_2_5d",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch3",
+      "kind": "conteudo",
+      "title": "The Lens and Frame Alliance",
+      "target_duration_s": 300,
+      "beats": [
+        {
+          "beat_id": "b3_1",
+          "funcao": " detalhar a fusão entre a gigante de lentes e a gigante de armações",
+          "camada_narrativa": "mecanismo",
+          "visual_pretendido": "documento_destaque",
+          "claim_ids": [
+            "c_essilor_luxottica_merger"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b3_2",
+          "funcao": "Apresentar dados de participação de mercado global combinada",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "animated_chart",
+          "claim_ids": [
+            "c_market_share"
+          ],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b3_3",
+          "funcao": "Trazer relato de concorrentes esmagados pelas regras de distribuição",
+          "camada_narrativa": "relato",
+          "visual_pretendido": "broll_stock",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b3_4",
+          "funcao": "Exibir parecer de comitês antitruste sobre práticas de mercado",
+          "camada_narrativa": "autoridade",
+          "visual_pretendido": "pdf_academico",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b3_5",
+          "funcao": "Comentar como o consumidor financia essa estrutura vertical",
+          "camada_narrativa": "comentario",
+          "visual_pretendido": "social_card",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch4",
+      "kind": "cta_ponte",
+      "title": "Breaking the Mold",
+      "target_duration_s": 120,
+      "beats": [
+        {
+          "beat_id": "b4_1",
+          "funcao": "Apresentar o mecanismo de alternativas diretas e marcas independentes",
+          "camada_narrativa": "mecanismo",
+          "visual_pretendido": "broll_stock",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b4_2",
+          "funcao": "Inserir CTA principal conectando o espectador a ferramentas de checagem de preço",
+          "camada_narrativa": "comentario",
+          "visual_pretendido": "social_card",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        }
+      ]
+    },
+    {
+      "chapter_id": "ch5",
+      "kind": "fechamento",
+      "title": "The Clear Horizon",
+      "target_duration_s": 150,
+      "beats": [
+        {
+          "beat_id": "b5_1",
+          "funcao": "Trazer dado sobre o crescimento de novas marcas independentes baratas",
+          "camada_narrativa": "dado",
+          "visual_pretendido": "animated_chart",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        },
+        {
+          "beat_id": "b5_2",
+          "funcao": "Finalizar com reflexão sobre o poder de escolha do consumidor na era da informação",
+          "camada_narrativa": "autoridade",
+          "visual_pretendido": "quote_card",
+          "claim_ids": [],
+          "is_open_loop": false,
+          "is_central_question": false,
+          "black_beat_after": false
+        }
+      ]
+    }
+  ],
+  "claims_to_verify": [
+    {
+      "claim_id": "c_lux_brands",
+      "afirmacao_alvo": "Luxottica owns dozens of major eyewear brands including Ray-Ban, Oakley, and Persol.",
+      "tipo_fonte_primaria": "EssilorLuxottica Annual Report",
+      "suggested_url_or_query": "https://www.essilorluxottica.com/en/investors/reports-and-presentations/",
+      "requires_screenshot": true,
+      "beat_ids": [
+        "b1_2"
+      ]
+    },
+    {
+      "claim_id": "c_tim_wu",
+      "afirmacao_alvo": "Columbia Law School professor Tim Wu has documented how certain consumer goods remain artificially expensive.",
+      "tipo_fonte_primaria": "Academic publication or legal review by Tim Wu",
+      "suggested_url_or_query": "https://www.law.columbia.edu/faculty/tim-wu",
+      "requires_screenshot": false,
+      "beat_ids": [
+        "b1_3"
+      ]
+    },
+    {
+      "claim_id": "c_acquisitions",
+      "afirmacao_alvo": "Luxottica acquired LensCrafters in 1995, Ray-Ban in 1999, and Oakley in 2007.",
+      "tipo_fonte_primaria": "SEC Filings / Corporate History Press Releases",
+      "suggested_url_or_query": "https://www.sec.gov/edgar/searchedgar/companysearch",
+      "requires_screenshot": true,
+      "beat_ids": [
+        "b2_2"
+      ]
+    },
+    {
+      "claim_id": "c_essilor_luxottica_merger",
+      "afirmacao_alvo": "Essilor and Luxottica merged in 2018 to form EssilorLuxottica.",
+      "tipo_fonte_primaria": "European Commission Merger Investigation Documents",
+      "suggested_url_or_query": "https://ec.europa.eu/competition/mergers/cases/decisions/m8573_7863_3.pdf",
+      "requires_screenshot": true,
+      "beat_ids": [
+        "b3_1"
+      ]
+    },
+    {
+      "claim_id": "c_market_share",
+      "afirmacao_alvo": "EssilorLuxottica controls a dominant share of the global eyewear and lens market.",
+      "tipo_fonte_primaria": "EssilorLuxottica Investor Presentation",
+      "suggested_url_or_query": "https://www.essilorluxottica.com/en/investors/",
+      "requires_screenshot": true,
+      "beat_ids": [
+        "b3_2"
+      ]
+    }
+  ]
+}

@@ -73,6 +73,8 @@ class UnifiedLLMClient:
             self.provider: LLMProvider = provider
         elif env_provider in ("openrouter", "gemini"):
             self.provider = env_provider  # type: ignore[assignment]
+        elif os.getenv("GEMINI_API_KEY"):
+            self.provider = "gemini"
         elif os.getenv("OPENROUTER_API_KEY"):
             self.provider = "openrouter"
         else:
@@ -81,14 +83,14 @@ class UnifiedLLMClient:
         if self.provider == "openrouter":
             self.api_key = api_key or os.getenv("OPENROUTER_API_KEY", "")
             self.model = model or os.getenv(
-                "OPENROUTER_MODEL", "google/gemini-2.5-flash"
+                "OPENROUTER_MODEL", "openai/gpt-4o-mini"
             )
             self.base_url = os.getenv(
                 "OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"
             ).rstrip("/")
         else:
             self.api_key = api_key or os.getenv("GEMINI_API_KEY", "")
-            self.model = model or os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+            self.model = model or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
             self.base_url = os.getenv(
                 "GEMINI_BASE_URL",
                 "https://generativelanguage.googleapis.com/v1beta",
@@ -171,17 +173,27 @@ class UnifiedLLMClient:
         payload: dict[str, Any],
         headers: dict[str, str],
     ) -> dict[str, Any]:
-        if self._http_client is not None:
-            resp = self._http_client.post(url, json=payload, headers=headers)
-        else:
-            with httpx.Client(timeout=self.timeout_s) as client:
-                resp = client.post(url, json=payload, headers=headers)
+        import time
 
-        if resp.status_code >= 400:
+        last_resp = None
+        for attempt in range(3):
+            if self._http_client is not None:
+                resp = self._http_client.post(url, json=payload, headers=headers)
+            else:
+                with httpx.Client(timeout=self.timeout_s) as client:
+                    resp = client.post(url, json=payload, headers=headers)
+            last_resp = resp
+            if resp.status_code in (429, 503) and attempt < 2:
+                time.sleep(2.5 * (attempt + 1))
+                continue
+            break
+
+        assert last_resp is not None
+        if last_resp.status_code >= 400:
             raise LLMClientError(
-                f"Erro HTTP {resp.status_code} ao chamar {self.provider}: {resp.text[:500]}"
+                f"Erro HTTP {last_resp.status_code} ao chamar {self.provider}: {last_resp.text[:500]}"
             )
-        return resp.json()
+        return last_resp.json()
 
     def _call_openrouter(
         self,

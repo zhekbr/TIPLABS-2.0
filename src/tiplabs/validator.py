@@ -1307,17 +1307,69 @@ def _check_verified_claims_and_fabricated_assets(
                 seen_hashes[phash] = beat.beat_id
 
 
+def _normalize_ngram_tokens(text: str) -> list[str]:
+    """Tokeniza texto em palavras normalizadas (lowercase, sem pontuação) para detecção de cópia literal."""
+    return re.findall(r"[a-zA-Z0-9À-ÿ]+", text.lower())
+
+
+def check_reference_ngram_overlap(
+    flat_beats: list[tuple[Chapter, Beat]],
+    reference_transcript: str,
+    errors: list[ValidationIssue],
+    *,
+    max_literal_ngram: int = 8,
+) -> None:
+    """Bloqueia qualquer n-grama literal acima de `max_literal_ngram` palavras copiado da referência.
+
+    A transcrição do vídeo de referência serve APENAS para extrair estrutura; nenhuma frase literal
+    (> 8 palavras seguidas) pode entrar no roteiro novo.
+    """
+    ref_tokens = _normalize_ngram_tokens(reference_transcript)
+    window = max_literal_ngram + 1  # 9 palavras seguidas já reprova
+    if len(ref_tokens) < window:
+        return
+
+    ref_ngrams: set[tuple[str, ...]] = {
+        tuple(ref_tokens[i : i + window]) for i in range(len(ref_tokens) - window + 1)
+    }
+
+    for chapter, beat in flat_beats:
+        beat_tokens = _normalize_ngram_tokens(beat.narration_text)
+        if len(beat_tokens) < window:
+            continue
+        for i in range(len(beat_tokens) - window + 1):
+            gram = tuple(beat_tokens[i : i + window])
+            if gram in ref_ngrams:
+                snippet = " ".join(gram)
+                errors.append(
+                    ValidationIssue(
+                        code="REFERENCE_NGRAM_COPY_DETECTED",
+                        severity="error",
+                        chapter_id=chapter.chapter_id,
+                        beat_id=beat.beat_id,
+                        message=(
+                            f"Cópia literal proibida da transcrição de referência no beat '{beat.beat_id}': "
+                            f"n-grama de {window} palavras ('{snippet}') excede o limite de {max_literal_ngram} palavras."
+                        ),
+                    )
+                )
+                break
+
+
 def validate_script(
     script: VideoScript,
     *,
     strict_render: bool = False,
     min_openclip_score: float = DEFAULT_MIN_OPENCLIP_SCORE,
+    reference_transcript: Optional[str] = None,
+    max_literal_ngram: int = 8,
 ) -> ValidationResult:
     """Executa todas as validações do PRD v2.1 sobre um VideoScript.
 
     Quando `strict_render=True`, bloqueia também qualquer placeholder, fixture leak,
     claim não verificada, asset fabricado, asset repetido globalmente, score OpenCLIP
     abaixo do limiar, divergência fala/tela, mistura de idioma e trecho estático > 4s no hook.
+    Quando `reference_transcript` é fornecido, bloqueia qualquer n-grama literal > 8 palavras.
     """
     errors: list[ValidationIssue] = []
     warnings: list[ValidationIssue] = []
@@ -1336,6 +1388,14 @@ def validate_script(
     _check_sfx_economy(flat_beats, errors, warnings)
     _check_central_questions_timing(script, flat_beats, warnings)
     _check_cta_position(flat_beats, warnings)
+
+    if reference_transcript:
+        check_reference_ngram_overlap(
+            flat_beats,
+            reference_transcript,
+            errors,
+            max_literal_ngram=max_literal_ngram,
+        )
 
     if strict_render:
         _check_fixture_leaks(script, flat_beats, errors)
