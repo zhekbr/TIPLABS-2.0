@@ -13,11 +13,13 @@ dependencies = [
     "httpx>=0.27.0",
     "uvicorn>=0.30.0",
     "pymupdf>=1.24.0",
+    "pdfplumber>=0.11.4",
     "pillow>=10.4.0",
     "scenedetect>=0.6.4",
     "yt-dlp>=2024.10.0",
     "faster-whisper>=1.0.0",
     "trafilatura>=1.12.0",
+    "rapidocr-onnxruntime>=1.3.0",
 ]
 
 [project.optional-dependencies]
@@ -33,6 +35,10 @@ cutout = [
 ]
 capture = [
     "playwright>=1.48.0",
+]
+ingest = [
+    "sentence-transformers>=3.0.0",
+    "transnetv2-pytorch>=1.0.0",
 ]
 vision = [
     "open-clip-torch>=2.29.0",

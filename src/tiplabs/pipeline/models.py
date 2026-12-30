@@ -59,7 +59,7 @@ class ReferenceTranscriptSegment(BaseModel):
 
 
 class ClassifiedScene(BaseModel):
-    """Cena detectada pelo PySceneDetect com frame-chave e classificação visual + narrativa."""
+    """Cena detectada (TransNetV2 / PySceneDetect) com frame-chave, OCR local (RapidOCR) e classificação."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -68,10 +68,12 @@ class ClassifiedScene(BaseModel):
     end_s: float = Field(..., ge=0.0)
     duration_s: float = Field(..., ge=0.0)
     keyframe_path: str = ""
+    ocr_text: str = ""
     transcript_excerpt: str = ""
     visual_type: SceneVisualType
     narrative_function: SceneNarrativeFunction
     visual_summary: str = ""
+    classification_source: Literal["rapidocr_local", "gemini_vision"] = "rapidocr_local"
 
 
 class FingerprintChapter(BaseModel):
@@ -105,6 +107,7 @@ class FingerprintBeat(BaseModel):
 class RhythmMetrics(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    shot_detector_engine: str = "pyscenedetect"
     total_scenes_detected: int = Field(default=0, ge=0)
     scenes_classified: int = Field(default=0, ge=0)
     avg_visual_change_s: float = Field(default=0.0, ge=0.0)
@@ -114,6 +117,7 @@ class RhythmMetrics(BaseModel):
     central_questions_position_s: Optional[float] = None
     cta_position_pct: Optional[float] = None
     open_loop_positions_s: list[float] = Field(default_factory=list)
+    semantic_chapter_boundaries_s: list[float] = Field(default_factory=list)
 
 
 class SwapSlot(BaseModel):

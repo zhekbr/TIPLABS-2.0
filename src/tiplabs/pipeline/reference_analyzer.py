@@ -1,13 +1,17 @@
-"""Etapas 1 e 2 da Ingestão de Link: leitura multimodal de cenas (PySceneDetect) e
-construção da Impressão Digital Estrutural (`StructuralFingerprint` em `referencia.json`).
+"""Etapas 1 e 2 da Ingestão Fina de Link:
+- Detecção neural de cortes (TransNetV2 MIT) com fallback PySceneDetect (BSD-3)
+- OCR local em 100% das cenas (RapidOCR Apache-2.0) para classificação sem custo de LLM
+- Segmentação semântica da transcrição por mudança de tema (sentence-transformers Apache-2.0)
+- Impressão Digital Estrutural (`StructuralFingerprint` em `referencia.json`) com Gemini apenas nos beats.
 """
 
 from __future__ import annotations
 
 import math
+import re
 import subprocess
 from pathlib import Path
-from typing import Any, Optional
+from typing import Optional
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
@@ -51,6 +55,17 @@ class _FingerprintLLMOutput(BaseModel):
     chapters: list[FingerprintChapter] = Field(..., min_length=2)
     beats: list[FingerprintBeat] = Field(..., min_length=5)
     slots_to_swap: list[SwapSlot] = Field(..., min_length=3)
+
+
+_PRICE_RE = re.compile(r"(?:us\$|r\$|\brs|\$|€|£)\s*\d[\d.,]*|\b\d{1,3}x\b", re.IGNORECASE)
+_PERCENT_OR_NUM_RE = re.compile(r"\b\d+(?:[.,]\d+)?%|\b(?:billion|million|bilh[õo]es|milh[õo]es)\b", re.IGNORECASE)
+_DOC_KEYWORDS_RE = re.compile(
+    r"\b(?:ftc|sec|fda|commission|press\s+release|form\s+20-f|form\s+10-k|report|relat[oó]rio|"
+    r"source:|fonte:|court|lawsuit|processo|doi|journal|study|estudo|official|tabela|lei|lgpd|hipaa)\b",
+    re.IGNORECASE,
+)
+_SOCIAL_RE = re.compile(r"\br/[a-z0-9_]+|\bu/[a-z0-9_-]+|@\w+|\breddit\b|\bcomments?\b|\bupvotes?\b", re.IGNORECASE)
+_MAP_RE = re.compile(r"\b(?:map|mapa|washington|brussels|bruxelas|europe|europa|united\s+states|brasil|estados\s+unidos)\b", re.IGNORECASE)
 
 
 def download_reference_thumbnail(thumbnail_url: str, dest_path: Path) -> str:
@@ -114,31 +129,43 @@ def download_reference_proxy(url: str, video_id: str, work_dir: Path) -> Optiona
     return None
 
 
-def _sample_scenes_for_classification(
-    all_scenes: list[SceneSegment],
+def detect_scenes_hybrid(
+    proxy_path: Path,
     *,
-    max_classified: int = 36,
-    hook_window_s: float = 95.0,
-    max_hook_scenes: int = 12,
-) -> list[SceneSegment]:
-    """Seleciona cenas representativas: cobertura densa no hook + amostragem uniforme no corpo."""
-    if len(all_scenes) <= max_classified:
-        return list(all_scenes)
+    min_scene_duration_s: float = 1.5,
+    prefer_transnetv2: bool = True,
+) -> tuple[list[SceneSegment], str]:
+    """Detecção neural de cortes via TransNetV2 (melhor em dissolves/fades) com fallback PySceneDetect."""
+    if prefer_transnetv2:
+        try:
+            from transnetv2_pytorch import TransNetV2  # type: ignore[import-not-found]
 
-    hook_scenes = [s for s in all_scenes if s.start_s < hook_window_s]
-    body_scenes = [s for s in all_scenes if s.start_s >= hook_window_s]
+            model = TransNetV2(device="auto")
+            raw_scenes = model.detect_scenes(str(proxy_path), threshold=0.5)
+            segments: list[SceneSegment] = []
+            idx = 0
+            for item in raw_scenes or []:
+                s = float(item.get("start_time", item.get("start", 0.0)))
+                e = float(item.get("end_time", item.get("end", 0.0)))
+                dur = e - s
+                if dur >= min_scene_duration_s:
+                    segments.append(
+                        SceneSegment(
+                            index=idx,
+                            start_s=round(s, 3),
+                            end_s=round(e, 3),
+                            duration_s=round(dur, 3),
+                            mid_s=round(s + dur / 2.0, 3),
+                        )
+                    )
+                    idx += 1
+            if segments:
+                return segments, "transnetv2"
+        except Exception:
+            pass
 
-    def _evenly_pick(items: list[SceneSegment], k: int) -> list[SceneSegment]:
-        if len(items) <= k or k <= 0:
-            return items[: max(0, k)]
-        step = (len(items) - 1) / max(1, k - 1)
-        picked_idx = sorted({round(i * step) for i in range(k)})
-        return [items[i] for i in picked_idx]
-
-    picked_hook = _evenly_pick(hook_scenes, min(max_hook_scenes, len(hook_scenes)))
-    remaining = max(1, max_classified - len(picked_hook))
-    picked_body = _evenly_pick(body_scenes, remaining)
-    return picked_hook + picked_body
+    detector = SceneDetectorService(min_scene_duration_s=max(2.0, min_scene_duration_s), content_threshold=27.0)
+    return detector.detect_scenes(proxy_path), "pyscenedetect"
 
 
 def _transcript_slice_for_window(
@@ -154,140 +181,212 @@ def _transcript_slice_for_window(
     return " ".join(parts)[:320]
 
 
-def detect_and_extract_keyframes(
+def _classify_visual_from_ocr(ocr_text: str, transcript_excerpt: str) -> SceneVisualType:
+    """Classifica visual_type localmente a partir do texto OCR (RapidOCR) e pistas da fala."""
+    ocr = ocr_text.strip()
+    words = ocr.split()
+    combined = f"{ocr} {transcript_excerpt}".strip()
+
+    if "?" in ocr and 3 <= len(words) <= 22:
+        return "pergunta"
+    if _SOCIAL_RE.search(ocr):
+        return "relato"
+    if _PRICE_RE.search(ocr):
+        return "prop"
+    if _DOC_KEYWORDS_RE.search(ocr) or len(words) >= 18:
+        return "documento"
+    if len(_PERCENT_OR_NUM_RE.findall(ocr)) >= 2 or (ocr and _PERCENT_OR_NUM_RE.search(ocr) and len(words) <= 16):
+        return "grafico"
+    if _MAP_RE.search(ocr) and len(words) <= 10:
+        return "mapa"
+    if _DOC_KEYWORDS_RE.search(combined) and len(words) >= 6:
+        return "documento"
+    return "footage"
+
+
+def _classify_function_from_context(
+    *,
+    start_s: float,
+    duration_s: float,
+    visual_type: SceneVisualType,
+    ocr_text: str,
+    transcript_excerpt: str,
+) -> SceneNarrativeFunction:
+    """Classifica função narrativa localmente com base na posição temporal, OCR e transcrição."""
+    low = f"{ocr_text} {transcript_excerpt}".lower()
+    pct = (start_s / max(1.0, duration_s)) * 100.0 if duration_s > 0 else 0.0
+
+    if any(k in low for k in ("inscreva", "subscribe", "patrocin", "sponsor", "cupom", "link na descri", "click the link", "like no v")):
+        return "CTA"
+    if visual_type == "pergunta" or any(k in low for k in ("por que", "como isso", "why does", "how can")):
+        return "anomalia" if start_s < 110.0 else "ponte"
+    if any(k in low for k in ("defesa", "alega", "afirma que", "argumenta", "claims that", "defends", "efficiency", "eficiênc")):
+        return "defesa"
+    if any(k in low for k in ("processo", "promotor", "ftc", "sec", "comissão", "tribunal", "pesquisador", "professor", "estudo", "journalist")):
+        return "autoridade"
+    if any(k in low for k in ("consequênc", "custo", "pagam", "consumidor", "adiam", "skip", "afford", "infla")):
+        return "consequencia"
+    if any(k in low for k in ("bilh", "milh", "mercado", "market", "lojas", "stores", "%")):
+        return "escala"
+    if start_s < 75.0:
+        return "anomalia"
+    if pct > 88.0:
+        return "ponte"
+    if visual_type in ("relato", "prop"):
+        return "caso"
+    return "mecanismo"
+
+
+def classify_all_scenes_with_rapidocr(
+    all_scenes: list[SceneSegment],
     proxy_path: Path,
     work_dir: Path,
+    transcript_segments: list[ReferenceTranscriptSegment],
     *,
+    total_duration_s: float,
     video_id: str,
-    max_classified_scenes: int = 36,
-    scenes_per_sheet: int = 12,
-) -> tuple[int, list[SceneSegment], list[Path]]:
-    """Executa PySceneDetect no proxy 360p, extrai frames-chave e monta contact sheets numerados."""
-    detector = SceneDetectorService(min_scene_duration_s=2.0, content_threshold=27.0)
-    all_scenes = detector.detect_scenes(proxy_path)
-    total_detected = len(all_scenes)
-
+) -> tuple[list[ClassifiedScene], list[Path]]:
+    """Extrai keyframe de 100% das cenas detectadas, roda RapidOCR local (Apache-2.0) e classifica
+    100% das cenas sem gastar Gemini por cena. Gera também até 3 contact sheets de referência."""
     if not all_scenes:
-        return 0, [], []
+        return [], []
 
-    sampled = _sample_scenes_for_classification(all_scenes, max_classified=max_classified_scenes)
+    detector = SceneDetectorService()
     frames_dir = work_dir / "ref_keyframes"
     frames_dir.mkdir(parents=True, exist_ok=True)
 
-    for scene in sampled:
+    # Carrega RapidOCR uma única vez para todas as cenas
+    ocr_engine = None
+    try:
+        from rapidocr_onnxruntime import RapidOCR  # type: ignore[import-not-found]
+
+        ocr_engine = RapidOCR()
+    except Exception:
+        ocr_engine = None
+
+    classified: list[ClassifiedScene] = []
+    for scene in all_scenes:
         fp = frames_dir / f"scene_{scene.index:04d}.png"
         if not fp.exists() or fp.stat().st_size < 1000:
-            detector.extract_mid_frame(proxy_path, scene.mid_s, fp)
+            try:
+                detector.extract_mid_frame(proxy_path, scene.mid_s, fp)
+            except Exception:
+                pass
         scene.frame_path = str(fp)
 
-    sheet_paths: list[Path] = []
-    num_sheets = math.ceil(len(sampled) / scenes_per_sheet)
-    for b_idx in range(num_sheets):
-        batch = sampled[b_idx * scenes_per_sheet : (b_idx + 1) * scenes_per_sheet]
-        sheet_path = work_dir / f"{video_id}_ref_sheet_{b_idx + 1:02d}.png"
-        detector.build_contact_sheet(batch, sheet_path, cols=4, thumb_size=(320, 180))
-        sheet_paths.append(sheet_path)
+        ocr_text = ""
+        if ocr_engine is not None and fp.exists():
+            try:
+                result, _ = ocr_engine(str(fp))
+                if result:
+                    texts = [str(item[1]).strip() for item in result if len(item) >= 2 and float(item[2]) >= 0.55]
+                    ocr_text = " | ".join(t for t in texts if t)[:240]
+            except Exception:
+                ocr_text = ""
 
-    return total_detected, sampled, sheet_paths
+        exc = _transcript_slice_for_window(transcript_segments, scene.start_s, scene.end_s)
+        vtype = _classify_visual_from_ocr(ocr_text, exc)
+        nfunc = _classify_function_from_context(
+            start_s=scene.start_s,
+            duration_s=total_duration_s,
+            visual_type=vtype,
+            ocr_text=ocr_text,
+            transcript_excerpt=exc,
+        )
+        vsum = f"OCR: {ocr_text[:90]}" if ocr_text else f"{vtype} shot ({scene.duration_s:.1f}s)"
 
-
-def classify_scenes_with_vision(
-    sampled_scenes: list[SceneSegment],
-    sheet_paths: list[Path],
-    transcript_segments: list[ReferenceTranscriptSegment],
-    llm_client: StructuredLLMClient,
-    *,
-    scenes_per_sheet: int = 12,
-) -> list[ClassifiedScene]:
-    """Classifica visual_type + narrative_function de cada cena usando contact sheet + transcrição."""
-    classified: list[ClassifiedScene] = []
-    if not sampled_scenes:
-        return classified
-
-    system_prompt = (
-        "You are a documentary film structure analyst for TipLabs 2.0.\n"
-        "You will receive a numbered contact sheet of keyframes from a reference documentary video "
-        "along with each scene's timestamp and transcript excerpt.\n"
-        "For EVERY scene listed, classify:\n"
-        "1. `visual_type`: EXACTLY one of: prop, documento, grafico, footage, retrato, mapa, relato, pergunta.\n"
-        "   - prop: physical product/object/price comparison cutout or foreground item\n"
-        "   - documento: official PDF, court filing, press release, news headline, contract, webpage\n"
-        "   - grafico: chart, bar/line graph, financial breakdown, diagram, numbers graphic\n"
-        "   - footage: real-world video B-roll (store, factory, street, lab, news clip)\n"
-        "   - retrato: portrait/photo/clip of a named person, CEO, regulator, or authority\n"
-        "   - mapa: map, geographic transition, locations\n"
-        "   - relato: forum/social post, consumer testimonial, quote card from an individual\n"
-        "   - pergunta: full-screen question, title card, chapter card, or visual hook prompt\n"
-        "2. `narrative_function`: EXACTLY one of: anomalia, escala, mecanismo, caso, autoridade, defesa, consequencia, CTA, ponte.\n"
-        "3. `visual_summary`: 5-12 words describing what is visually on screen (neutral structural note)."
-    )
-
-    for b_idx, sheet_path in enumerate(sheet_paths):
-        batch = sampled_scenes[b_idx * scenes_per_sheet : (b_idx + 1) * scenes_per_sheet]
-        if not batch:
-            continue
-
-        lines = []
-        excerpts_by_idx: dict[int, str] = {}
-        for sc in batch:
-            exc = _transcript_slice_for_window(transcript_segments, sc.start_s, sc.end_s)
-            excerpts_by_idx[sc.index] = exc
-            lines.append(
-                f"- Scene #{sc.index} ({sc.start_s:.1f}s–{sc.end_s:.1f}s, dur {sc.duration_s:.1f}s): "
-                f"transcript='{exc or '(music/visual)'}'"
+        classified.append(
+            ClassifiedScene(
+                scene_index=scene.index,
+                start_s=scene.start_s,
+                end_s=scene.end_s,
+                duration_s=scene.duration_s,
+                keyframe_path=scene.frame_path,
+                ocr_text=ocr_text,
+                transcript_excerpt=exc,
+                visual_type=vtype,
+                narrative_function=nfunc,
+                visual_summary=vsum,
+                classification_source="rapidocr_local",
             )
-
-        user_prompt = (
-            f"Classify all {len(batch)} scenes shown in the numbered contact sheet.\n"
-            "Match each `#index` badge in the image to the list below:\n"
-            + "\n".join(lines)
         )
 
-        if hasattr(llm_client, "generate_structured_multimodal") and sheet_path.exists():
-            out: _SceneBatchClassification = llm_client.generate_structured_multimodal(  # type: ignore[attr-defined]
-                system_prompt=system_prompt,
-                user_prompt=user_prompt,
-                image_paths=[sheet_path],
-                response_model=_SceneBatchClassification,
-                temperature=0.1,
-                agent_name=f"scene_classifier_batch_{b_idx + 1}",
-            )
-        else:
-            out = llm_client.generate_structured(
-                system_prompt=system_prompt,
-                user_prompt=user_prompt,
-                response_model=_SceneBatchClassification,
-                temperature=0.1,
-                agent_name=f"scene_classifier_batch_{b_idx + 1}",
-            )
+    # Monta 1–3 contact sheets visuais de auditoria (amostra uniforme de até 36 cenas)
+    step = max(1, len(all_scenes) // 36)
+    preview_scenes = all_scenes[::step][:36]
+    sheet_paths: list[Path] = []
+    for b_idx in range(math.ceil(len(preview_scenes) / 12)):
+        batch = preview_scenes[b_idx * 12 : (b_idx + 1) * 12]
+        if batch:
+            sheet_path = work_dir / f"{video_id}_ref_sheet_{b_idx + 1:02d}.png"
+            detector.build_contact_sheet(batch, sheet_path, cols=4, thumb_size=(320, 180))
+            sheet_paths.append(sheet_path)
 
-        by_idx = {item.scene_index: item for item in out.classifications}
-        for sc in batch:
-            item = by_idx.get(sc.index)
-            if item is not None:
-                vtype: SceneVisualType = item.visual_type
-                nfunc: SceneNarrativeFunction = item.narrative_function
-                vsum = item.visual_summary
-            else:
-                vtype = "footage"
-                nfunc = "mecanismo"
-                vsum = "Unclassified scene fallback"
+    return classified, sheet_paths
 
-            classified.append(
-                ClassifiedScene(
-                    scene_index=sc.index,
-                    start_s=sc.start_s,
-                    end_s=sc.end_s,
-                    duration_s=sc.duration_s,
-                    keyframe_path=sc.frame_path,
-                    transcript_excerpt=excerpts_by_idx.get(sc.index, ""),
-                    visual_type=vtype,
-                    narrative_function=nfunc,
-                    visual_summary=vsum,
-                )
-            )
 
-    return classified
+def segment_transcript_semantically(
+    transcript_segments: list[ReferenceTranscriptSegment],
+    all_scenes: list[SceneSegment],
+    *,
+    window_s: float = 45.0,
+    max_boundaries: int = 5,
+    model_name: str = "all-MiniLM-L6-v2",
+) -> list[float]:
+    """Segmentação semântica da transcrição por mudança de tema via sentence-transformers (Apache-2.0),
+    cruzando os vales de similaridade cosseno com as fronteiras reais de cena."""
+    if not transcript_segments:
+        return []
+
+    # Agrupa transcrição em janelas temporais de ~window_s segundos
+    buckets: list[tuple[float, float, str]] = []
+    cur_start = transcript_segments[0].start_s
+    cur_end = cur_start
+    cur_texts: list[str] = []
+    for seg in transcript_segments:
+        if cur_texts and (seg.end_s - cur_start) >= window_s:
+            buckets.append((cur_start, cur_end, " ".join(cur_texts)))
+            cur_start = seg.start_s
+            cur_texts = []
+        cur_texts.append(seg.text.strip())
+        cur_end = seg.end_s
+    if cur_texts:
+        buckets.append((cur_start, cur_end, " ".join(cur_texts)))
+
+    if len(buckets) < 3:
+        return []
+
+    try:
+        import numpy as np
+        from sentence_transformers import SentenceTransformer  # type: ignore[import-not-found]
+
+        model = SentenceTransformer(model_name)
+        embeddings = model.encode([b[2] for b in buckets], normalize_embeddings=True, show_progress_bar=False)
+        sims = [float(np.dot(embeddings[i], embeddings[i + 1])) for i in range(len(embeddings) - 1)]
+    except Exception:
+        return []
+
+    # Seleciona os menores vales locais de similaridade (mudanças reais de tema) com distância mínima de 90s
+    scored_cuts = sorted(
+        [(sims[i], buckets[i + 1][0]) for i in range(len(sims))],
+        key=lambda x: x[0],
+    )
+    chosen: list[float] = []
+    for _sim, ts in scored_cuts:
+        if ts < 50.0:
+            continue
+        if all(abs(ts - prev) >= 90.0 for prev in chosen):
+            # Alinha com a fronteira de cena mais próxima (dentro de ±10s)
+            snapped = ts
+            if all_scenes:
+                nearest = min(all_scenes, key=lambda sc: abs(sc.start_s - ts))
+                if abs(nearest.start_s - ts) <= 10.0:
+                    snapped = nearest.start_s
+            chosen.append(round(snapped, 1))
+        if len(chosen) >= max_boundaries:
+            break
+
+    return sorted(chosen)
 
 
 def compute_rhythm_metrics(
@@ -296,8 +395,10 @@ def compute_rhythm_metrics(
     total_scenes_detected: int,
     classified_scenes: list[ClassifiedScene],
     fingerprint_beats: list[FingerprintBeat],
+    shot_detector_engine: str = "pyscenedetect",
+    semantic_chapter_boundaries_s: Optional[list[float]] = None,
 ) -> RhythmMetrics:
-    """Calcula métricas reais de ritmo visual a partir das cenas detectadas e classificadas."""
+    """Calcula métricas reais de ritmo visual a partir de 100% das cenas detectadas e classificadas."""
     avg_change = round(duration_s / max(1, total_scenes_detected), 2) if duration_s > 0 else 0.0
 
     counts: dict[str, int] = {}
@@ -353,6 +454,7 @@ def compute_rhythm_metrics(
     open_loops = [round(b.start_s, 1) for b in fingerprint_beats if b.is_open_loop]
 
     return RhythmMetrics(
+        shot_detector_engine=shot_detector_engine,
         total_scenes_detected=total_scenes_detected,
         scenes_classified=len(classified_scenes),
         avg_visual_change_s=avg_change,
@@ -362,6 +464,7 @@ def compute_rhythm_metrics(
         central_questions_position_s=central_q_s,
         cta_position_pct=cta_pct,
         open_loop_positions_s=open_loops,
+        semantic_chapter_boundaries_s=semantic_chapter_boundaries_s or [],
     )
 
 
@@ -375,22 +478,34 @@ def build_structural_fingerprint(
     classified_scenes: list[ClassifiedScene],
     total_scenes_detected: int,
     llm_client: StructuredLLMClient,
+    shot_detector_engine: str = "pyscenedetect",
+    semantic_chapter_boundaries_s: Optional[list[float]] = None,
 ) -> StructuralFingerprint:
-    """Etapa 2: constrói a Impressão Digital Estrutural completa a partir das cenas e transcrição."""
+    """Etapa 2: constrói a Impressão Digital Estrutural usando 100% das cenas classificadas via RapidOCR
+    + fronteiras semânticas (sentence-transformers) — chamando o Gemini apenas 1 vez nos beats."""
     chapters_txt = (
         "\n".join(f"- {c.title} ({c.start_s:.0f}s–{c.end_s:.0f}s)" for c in chapters)
         if chapters
-        else "(no YouTube chapter markers — infer logical chapters from timestamps)"
+        else "(no YouTube chapter markers — use semantic topic-shift boundaries below)"
     )
 
-    scenes_txt = "\n".join(
-        f"- #{s.scene_index} [{s.start_s:.1f}s–{s.end_s:.1f}s, {s.duration_s:.1f}s] "
-        f"visual={s.visual_type} | func={s.narrative_function} | note={s.visual_summary} | "
-        f"speech='{s.transcript_excerpt[:140]}'"
-        for s in classified_scenes
-    ) or "(no classified scenes)"
+    sem_txt = (
+        ", ".join(f"{t:.1f}s" for t in (semantic_chapter_boundaries_s or []))
+        or "(none)"
+    )
 
-    # Amostra distribuída da transcrição (início, meio e fim) para capturar 100% da estrutura sem cortar o final
+    # Resumo compacto das cenas com OCR relevante (todas as cenas com texto em tela + marcos temporais)
+    ocr_highlights = [s for s in classified_scenes if s.ocr_text.strip() or s.visual_type != "footage"]
+    if len(ocr_highlights) > 65:
+        step = max(1, len(ocr_highlights) // 65)
+        ocr_highlights = ocr_highlights[::step][:65]
+    scenes_txt = "\n".join(
+        f"- #{s.scene_index} [{s.start_s:.1f}s–{s.end_s:.1f}s] "
+        f"visual={s.visual_type} | func={s.narrative_function} | ocr='{s.ocr_text[:90]}' | "
+        f"speech='{s.transcript_excerpt[:100]}'"
+        for s in ocr_highlights
+    ) or "(no scenes)"
+
     n_chars = len(transcript_text)
     if n_chars <= 9000:
         transcript_sample = transcript_text
@@ -405,27 +520,26 @@ def build_structural_fingerprint(
 
     system_prompt = (
         "You are the Structural Fingerprint Engine of TipLabs 2.0.\n"
-        "Analyze the reference documentary video's classified scenes, chapters, and transcript to extract its "
-        "EXACT structural fingerprint (`StructuralFingerprint`).\n"
+        "Analyze the reference video's 100% locally OCR-classified scenes, semantic topic-shift chapter boundaries, "
+        "and transcript to extract its EXACT structural fingerprint (`StructuralFingerprint`).\n"
         "Rules:\n"
-        "1. `topic_domain` must be specific to THIS video's actual industry/subject (e.g. 'Prescription drugs & PBMs' "
-        "or 'Eyewear vertical integration'), NEVER generic.\n"
-        "2. `chapters`: list the video's real narrative chapters (hook, 2-4 content chapters, CTA/bridge, closing) "
-        "with each chapter's narrative function and exact duration.\n"
+        "1. `topic_domain` must be specific to THIS video's actual industry/subject.\n"
+        "2. `chapters`: list the video's real narrative chapters aligned with YouTube chapters or semantic topic-shift timestamps.\n"
         "3. `beats`: ordered sequence of 12-22 structural beats capturing the video's exact progression "
         "(visual_type, narrative_function, start_s, end_s, duration_s, is_central_question, is_open_loop, is_cta, structural_role). "
-        "Describe each `structural_role` in abstract structural terms — NEVER copy 8+ word phrases from the transcript.\n"
+        "NEVER copy 8+ word phrases from the transcript.\n"
         "4. `slots_to_swap`: extract EVERY concrete country/company/product/price/law/source/story slot "
-        "(slot_type in: pais, empresa, produto, preco, lei, fonte, relato) that appears in the reference video "
-        "and must be swapped for a real verified equivalent in the target country.\n"
-        "5. Be 100% faithful to THIS video's actual content and structure."
+        "(slot_type in: pais, empresa, produto, preco, lei, fonte, relato) to be swapped in the target country.\n"
+        "5. Be 100% faithful to THIS video's actual content and on-screen OCR evidence."
     )
 
     user_prompt = (
         f"Reference title: {title}\n"
-        f"Channel: {channel} | Duration: {duration_s:.1f}s | PySceneDetect total scenes: {total_scenes_detected}\n\n"
+        f"Channel: {channel} | Duration: {duration_s:.1f}s | Detector: {shot_detector_engine} "
+        f"| Total scenes detected & classified: {total_scenes_detected}/{len(classified_scenes)}\n"
+        f"Semantic topic-shift boundaries (sentence-transformers): {sem_txt}\n\n"
         f"YouTube chapters:\n{chapters_txt}\n\n"
-        f"Classified scenes (from PySceneDetect keyframes):\n{scenes_txt}\n\n"
+        f"Key OCR-classified scenes (from 100% RapidOCR pass):\n{scenes_txt}\n\n"
         f"Transcript sample (FOR STRUCTURAL EXTRACTION ONLY — DO NOT COPY PHRASES):\n{transcript_sample}"
     )
 
@@ -442,6 +556,8 @@ def build_structural_fingerprint(
         total_scenes_detected=total_scenes_detected,
         classified_scenes=classified_scenes,
         fingerprint_beats=raw.beats,
+        shot_detector_engine=shot_detector_engine,
+        semantic_chapter_boundaries_s=semantic_chapter_boundaries_s,
     )
 
     return StructuralFingerprint(

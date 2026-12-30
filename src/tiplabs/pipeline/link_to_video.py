@@ -39,10 +39,11 @@ from tiplabs.pipeline.models import (
 )
 from tiplabs.pipeline.reference_analyzer import (
     build_structural_fingerprint,
-    classify_scenes_with_vision,
-    detect_and_extract_keyframes,
+    classify_all_scenes_with_rapidocr,
+    detect_scenes_hybrid,
     download_reference_proxy,
     download_reference_thumbnail,
+    segment_transcript_semantically,
 )
 from tiplabs.schemas import Beat, Chapter, Claim, Fonte, PerfilCanal, VideoScript
 from tiplabs.validator import find_reference_ngram_copies, validate_script
@@ -247,21 +248,23 @@ def default_ingest_youtube(
     if enable_scene_analysis:
         proxy_file = download_reference_proxy(url, video_id, work_dir)
         total_scenes_detected = 0
+        shot_engine = "pyscenedetect"
+        all_scenes = []
         if proxy_file is not None and proxy_file.exists():
             proxy_video_path = str(proxy_file)
-            total_scenes_detected, sampled_scenes, sheet_paths = detect_and_extract_keyframes(
+            all_scenes, shot_engine = detect_scenes_hybrid(proxy_file)
+            total_scenes_detected = len(all_scenes)
+            classified_scenes, sheet_paths = classify_all_scenes_with_rapidocr(
+                all_scenes,
                 proxy_file,
                 work_dir,
+                segments,
+                total_duration_s=duration_s,
                 video_id=video_id,
             )
             contact_sheet_paths = [str(p) for p in sheet_paths]
-            if llm_client is not None and sampled_scenes:
-                classified_scenes = classify_scenes_with_vision(
-                    sampled_scenes,
-                    sheet_paths,
-                    segments,
-                    llm_client,
-                )
+
+        semantic_boundaries = segment_transcript_semantically(segments, all_scenes)
 
         if llm_client is not None:
             fingerprint = build_structural_fingerprint(
@@ -273,6 +276,8 @@ def default_ingest_youtube(
                 classified_scenes=classified_scenes,
                 total_scenes_detected=total_scenes_detected,
                 llm_client=llm_client,
+                shot_detector_engine=shot_engine,
+                semantic_chapter_boundaries_s=semantic_boundaries,
             )
 
     return ReferenceVideo(

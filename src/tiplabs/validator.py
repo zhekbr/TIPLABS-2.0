@@ -1386,6 +1386,57 @@ def check_reference_ngram_overlap(
                 break
 
 
+def _check_component_framing_ledger(
+    flat_beats: list[tuple[Chapter, Beat]],
+    errors: list[ValidationIssue],
+    *,
+    max_consecutive_same_framing: int = 2,
+) -> None:
+    """Ledger de componente + enquadramento no validador strict:
+    bloqueia 3+ beats consecutivos usando o mesmo `(visual_type, framing/layout)` para evitar
+    monotonia visual mesmo quando os arquivos de mídia são diferentes."""
+    streak_key: Optional[tuple[str, str]] = None
+    streak_count = 0
+    for chapter, beat in flat_beats:
+        vtype = beat.media.visual_type
+        vp = beat.media.visual_props
+        if vp is not None:
+            if getattr(vp, "city_cards", None):
+                framing = "city_cards"
+            elif getattr(vp, "brand_stickers", None):
+                framing = "brand_stickers"
+            elif getattr(vp, "background_image_url", None) and getattr(vp, "secondary_cutout_url", None):
+                framing = "dual_prop_layered"
+            elif getattr(vp, "background_image_url", None):
+                framing = "bg_layered"
+            elif getattr(vp, "literal_quote", None):
+                framing = "literal_quote"
+            else:
+                framing = "default"
+        else:
+            framing = "default"
+        key = (vtype, framing)
+        if key == streak_key:
+            streak_count += 1
+        else:
+            streak_key = key
+            streak_count = 1
+
+        if streak_count > max_consecutive_same_framing:
+            errors.append(
+                ValidationIssue(
+                    code="REPEATED_COMPONENT_FRAMING_STREAK",
+                    severity="error",
+                    chapter_id=chapter.chapter_id,
+                    beat_id=beat.beat_id,
+                    message=(
+                        f"Beat '{beat.beat_id}' repete componente+enquadramento {key} por {streak_count} beats "
+                        f"consecutivos (máx. {max_consecutive_same_framing}). Varie o componente visual ou enquadramento."
+                    ),
+                )
+            )
+
+
 def validate_script(
     script: VideoScript,
     *,
@@ -1433,6 +1484,7 @@ def validate_script(
         _check_verified_claims_and_fabricated_assets(
             script, flat_beats, errors, min_openclip_score=min_openclip_score
         )
+        _check_component_framing_ledger(flat_beats, errors)
 
     return ValidationResult(
         valid=len(errors) == 0,

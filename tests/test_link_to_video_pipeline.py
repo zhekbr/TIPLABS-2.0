@@ -393,3 +393,122 @@ def test_rhythm_metrics_and_skeleton_anticopy_and_slot_mirror(tmp_path: Path) ->
     assert "Espelhamento de Slots" in md_text
     assert "CVS Caremark / Express Scripts / OptumRx" in md_text
     assert "120 cenas detectadas" in md_text
+
+
+def test_pdfplumber_exact_multiline_highlight_and_crop(tmp_path: Path) -> None:
+    """pdfplumber (MIT) extrai highlight_boxes linha a linha e recorta o parágrafo legível."""
+    import fitz
+
+    from services.api.media.article_capture import ArticleCaptureService
+
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    page.insert_textbox(
+        fitz.Rect(72, 120, 320, 260),
+        "European Commission cleared the Essilor Luxottica merger unconditionally on March 1 2018.",
+        fontsize=14,
+    )
+    pdf_bytes = doc.tobytes()
+    doc.close()
+
+    svc = ArticleCaptureService()
+    page_idx, boxes = svc.extract_highlight_boxes_pdfplumber(
+        pdf_source=pdf_bytes,
+        search_text="cleared the Essilor Luxottica merger unconditionally",
+    )
+    assert page_idx == 0
+    assert len(boxes) >= 2  # quebra em múltiplas linhas dentro da caixa estreita
+
+    out_png = tmp_path / "doc.png"
+    cropped_png, rebased = svc.render_and_highlight_pdf(
+        pdf_source=pdf_bytes,
+        search_text="cleared the Essilor Luxottica merger unconditionally",
+        output_png=out_png,
+        dpi=150,
+        crop_paragraph=True,
+    )
+    assert cropped_png.exists()
+    assert cropped_png.name == "doc_crop.png"
+    assert len(rebased) == len(boxes)
+    assert all(0.0 <= b.x0 <= b.x1 <= 1.0 and 0.0 <= b.y0 <= b.y1 <= 1.0 for b in rebased)
+
+
+def test_render_frame_repetition_auditor_catches_duplicate_screens(tmp_path: Path) -> None:
+    """imagededup nos frames finais do MP4 detecta telas quase idênticas com timestamps exatos."""
+    import subprocess
+    from PIL import Image, ImageDraw
+
+    from services.api.media.dedup_service import audit_rendered_video_repetition
+
+    # Cria 2 imagens distintas (A e B) e monta vídeo A (0-3s) -> B (3-6s) -> A (6-9s)
+    img_a = tmp_path / "a.png"
+    img_b = tmp_path / "b.png"
+    im1 = Image.new("RGB", (320, 180), (20, 40, 120))
+    d1 = ImageDraw.Draw(im1)
+    d1.rectangle([30, 30, 290, 150], fill=(230, 60, 40))
+    im1.save(img_a)
+
+    im2 = Image.new("RGB", (320, 180), (15, 110, 60))
+    d2 = ImageDraw.Draw(im2)
+    d2.ellipse([90, 20, 230, 160], fill=(240, 220, 50))
+    im2.save(img_b)
+
+    concat_txt = tmp_path / "concat.txt"
+    concat_txt.write_text(
+        f"file '{img_a.as_posix()}'\nduration 3\n"
+        f"file '{img_b.as_posix()}'\nduration 3\n"
+        f"file '{img_a.as_posix()}'\nduration 3\n"
+        f"file '{img_a.as_posix()}'\n",
+        encoding="utf-8",
+    )
+    mp4 = tmp_path / "dup_test.mp4"
+    proc = subprocess.run(
+        [
+            "ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0",
+            "-i", str(concat_txt), "-r", "10", "-pix_fmt", "yuv420p", str(mp4),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0
+
+    rep = audit_rendered_video_repetition(mp4, sample_interval_s=2.0, min_separation_s=4.0, max_hamming_distance=4)
+    assert not rep.passed
+    assert len(rep.duplicates) >= 1
+    assert rep.duplicates[0].hamming_distance <= 4
+    assert (rep.duplicates[0].timestamp_b_s - rep.duplicates[0].timestamp_a_s) >= 4.0
+
+
+def test_component_framing_ledger_and_rapidocr_visual_heuristics() -> None:
+    """Validador strict reprova 3+ beats consecutivos no mesmo componente+enquadramento;
+    heurística local RapidOCR classifica preço/pergunta/documento/relato sem chamar LLM."""
+    from tiplabs.pipeline.reference_analyzer import _classify_visual_from_ocr
+    from tiplabs.schemas import BeatMedia
+
+    assert _classify_visual_from_ocr("Why do frames cost $280?", "") == "pergunta"
+    assert _classify_visual_from_ocr("$280.00 vs $19.95 14X", "") == "prop"
+    assert _classify_visual_from_ocr("European Commission Press Release IP/18/1442", "") == "documento"
+    assert _classify_visual_from_ocr("r/glasses u/buyer 420 upvotes", "") == "relato"
+
+    beats = [
+        Beat(
+            beat_id=f"b_{i}",
+            camada_narrativa="comentario" if i % 2 else "mecanismo",
+            narration_text=f"Unique narration line number {i} explaining optical pricing.",
+            media=BeatMedia(
+                visual_type="source_callout",
+                origem_url=f"https://example.org/img_{i}.png",
+                licenca="licenciado",
+            ),
+        )
+        for i in range(1, 4)
+    ]
+    script = VideoScript(
+        script_id="framing_test",
+        title="Framing Ledger Test",
+        perfil="US",
+        chapters=[Chapter(chapter_id="c1", kind="conteudo", title="Cap 1", beats=beats)],
+    )
+    res = validate_script(script, strict_render=True)
+    assert any(e.code == "REPEATED_COMPONENT_FRAMING_STREAK" and e.beat_id == "b_3" for e in res.errors)
