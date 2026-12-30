@@ -75,11 +75,20 @@ class CutoutService:
         except Exception:
             pass
 
-        # 2. rembg (MIT)
+        # 2. rembg (MIT) — limita lado máximo a 1920px (resolução 1080p) para evitar lentidão em fotos 8K na CPU
         try:
-            from rembg import remove  # type: ignore[import-not-found]
+            import io
+            from rembg import new_session, remove  # type: ignore[import-not-found]
 
-            output_path.write_bytes(remove(input_path.read_bytes()))
+            with Image.open(input_path) as src_im:
+                rgb = src_im.convert("RGB")
+                rgb.thumbnail((1920, 1920), Image.Resampling.LANCZOS)
+                buf = io.BytesIO()
+                rgb.save(buf, format="PNG")
+                raw_bytes = buf.getvalue()
+
+            session = new_session("u2net")
+            output_path.write_bytes(remove(raw_bytes, session=session))
             return output_path
         except ImportError:
             if not self.allow_pillow_alpha_fallback:

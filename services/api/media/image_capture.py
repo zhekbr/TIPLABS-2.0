@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import quote_plus
@@ -64,8 +66,10 @@ def run_gallery_dl(
         raise ImageCaptureError(f"URL inválida para gallery-dl: '{gallery_url}'.")
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    gdl_bin = shutil.which("gallery-dl")
+    base_cmd = [gdl_bin] if gdl_bin else [sys.executable, "-m", "gallery_dl"]
     cmd = [
-        "gallery-dl",
+        *base_cmd,
         "--range",
         f"1-{max_items}",
         "-d",
@@ -89,12 +93,18 @@ class ImageHunterClient:
         *,
         pexels_api_key: Optional[str] = None,
         pixabay_api_key: Optional[str] = None,
+        unsplash_api_key: Optional[str] = None,
         min_width: int = 600,
         timeout_s: float = 20.0,
         http_client: Optional[httpx.Client] = None,
     ) -> None:
         self.pexels_api_key = pexels_api_key if pexels_api_key is not None else os.getenv("PEXELS_API_KEY", "")
         self.pixabay_api_key = pixabay_api_key if pixabay_api_key is not None else os.getenv("PIXABAY_API_KEY", "")
+        self.unsplash_api_key = (
+            unsplash_api_key
+            if unsplash_api_key is not None
+            else (os.getenv("UNSPLASH_API_KEY", "") or os.getenv("Unsplash_api", ""))
+        )
         self.min_width = min_width
         self.timeout_s = timeout_s
         self._http_client = http_client
@@ -268,6 +278,45 @@ class ImageHunterClient:
             )
         return out
 
+    def search_unsplash(self, beat_id: str, query_en: str, *, limit: int = 8, claim_id: Optional[str] = None) -> list[MediaCandidate]:
+        if not self.unsplash_api_key:
+            raise ImageCaptureError(
+                "UNSPLASH_API_KEY ausente: configure a chave para buscar fotos no Unsplash."
+            )
+        q = quote_plus(query_en.strip())
+        resp = self._get(
+            f"https://api.unsplash.com/search/photos?query={q}&per_page={limit}",
+            headers={"Authorization": f"Client-ID {self.unsplash_api_key}"},
+        )
+        if resp.status_code != 200:
+            return []
+
+        results = (resp.json() or {}).get("results") or []
+        out: list[MediaCandidate] = []
+        for idx, item in enumerate(results, start=1):
+            w = int(item.get("width") or 0)
+            h = int(item.get("height") or 0)
+            if w < self.min_width:
+                continue
+            urls = item.get("urls") or {}
+            img_url = str(urls.get("full") or urls.get("regular") or "")
+            author = str((item.get("user") or {}).get("name") or "Unsplash")
+            out.append(
+                MediaCandidate(
+                    candidate_id=f"{beat_id}_us_{idx}",
+                    rank=idx,
+                    url=img_url,
+                    local_path="",
+                    credito=f"Unsplash (Unsplash License) — {author}",
+                    licenca="licenciado",
+                    width=w,
+                    height=h,
+                    claim_id=claim_id,
+                    reason=f"Unsplash Photo {w}x{h}",
+                )
+            )
+        return out
+
     def search_real_images(
         self,
         *,
@@ -276,7 +325,7 @@ class ImageHunterClient:
         min_candidates: int = 8,
         claim_id: Optional[str] = None,
     ) -> tuple[list[MediaCandidate], list[str]]:
-        """Combina Wikimedia, Openverse, Pexels e Pixabay retornando >= min_candidates com licença registrada."""
+        """Combina Wikimedia, Openverse, Pexels, Unsplash e Pixabay retornando >= min_candidates com licença registrada."""
         candidates: list[MediaCandidate] = []
         errors: list[str] = []
 
@@ -293,6 +342,14 @@ class ImageHunterClient:
                 errors.append(str(exc))
         else:
             errors.append("PEXELS_API_KEY ausente (Pexels Photos não consultado).")
+
+        if self.unsplash_api_key:
+            try:
+                candidates.extend(self.search_unsplash(beat_id, query_en, limit=min_candidates, claim_id=claim_id))
+            except Exception as exc:
+                errors.append(str(exc))
+        else:
+            errors.append("UNSPLASH_API_KEY ausente (Unsplash não consultado).")
 
         if self.pixabay_api_key:
             try:

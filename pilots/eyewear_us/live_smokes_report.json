@@ -1,0 +1,129 @@
+{
+  "executed_at": "2026-12-30T03:52:47.057244+00:00",
+  "pexels_count": 8,
+  "unsplash_count": 8,
+  "wikimedia_count": 12,
+  "gallery_dl_version": "1.32.23",
+  "openclip_model": "ViT-B-32 / laion2b_s34b_b79k",
+  "openclip_prop_top5": [
+    {
+      "candidate_id": "smoke_us_us_2",
+      "score": 0.3505,
+      "licenca": "licenciado",
+      "credito": "Unsplash (Unsplash License) — Claudio Schwarz",
+      "width": 6000,
+      "height": 4000,
+      "url": "https://images.unsplash.com/photo-1556306510-31ca015374b0?crop=entropy&cs=srgb&fm=jpg&ixid=M3wxMDg0MTk2fDB8MXxzZWFyY2h8Mnx8ZXllZ2xhc3NlcyUyMGZyYW1lc3xlbnwwfHx8fDE3OTg2MDI0Mjh8MA&ixlib=rb-4.1.0&q=85",
+      "local_path": "E:\\rea-main\\TIPLABS 2.0\\output\\piloto_oculos_us\\media\\prop_candidates\\smoke_us_us_2.jpg"
+    },
+    {
+      "candidate_id": "smoke_us_us_1",
+      "score": 0.348,
+      "licenca": "licenciado",
+      "credito": "Unsplash (Unsplash License) — Jocelyn Morales",
+      "width": 2832,
+      "height": 4240,
+      "url": "https://images.unsplash.com/photo-1614715838608-dd527c46231d?crop=entropy&cs=srgb&fm=jpg&ixid=M3wxMDg0MTk2fDB8MXxzZWFyY2h8MXx8ZXllZ2xhc3NlcyUyMGZyYW1lc3xlbnwwfHx8fDE3OTg2MDI0Mjh8MA&ixlib=rb-4.1.0&q=85",
+      "local_path": "E:\\rea-main\\TIPLABS 2.0\\output\\piloto_oculos_us\\media\\prop_candidates\\smoke_us_us_1.jpg"
+    },
+    {
+      "candidate_id": "smoke_us_us_4",
+      "score": 0.3311,
+      "licenca": "licenciado",
+      "credito": "Unsplash (Unsplash License) — CHUTTERSNAP",
+      "width": 7360,
+      "height": 4912,
+      "url": "https://images.unsplash.com/photo-1534078477103-9f6a18b3a5e2?crop=entropy&cs=srgb&fm=jpg&ixid=M3wxMDg0MTk2fDB8MXxzZWFyY2h8NHx8ZXllZ2xhc3NlcyUyMGZyYW1lc3xlbnwwfHx8fDE3OTg2MDI0Mjh8MA&ixlib=rb-4.1.0&q=85",
+      "local_path": "E:\\rea-main\\TIPLABS 2.0\\output\\piloto_oculos_us\\media\\prop_candidates\\smoke_us_us_4.jpg"
+    },
+    {
+      "candidate_id": "smoke_wm_wm_1",
+      "score": 0.3298,
+      "licenca": "cc",
+      "credito": "Wikimedia Commons (CC BY-SA 4.0) — Jacek Halicki",
+      "width": 4384,
+      "height": 3074,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/d/d7/2023_Okulary_korekcyjne.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "local_path": "E:\\rea-main\\TIPLABS 2.0\\output\\piloto_oculos_us\\media\\prop_candidates\\smoke_wm_wm_1.jpg"
+    },
+    {
+      "candidate_id": "smoke_px_px_1",
+      "score": 0.325,
+      "licenca": "licenciado",
+      "credito": "Pexels / kaboompics",
+      "width": 5257,
+      "height": 3505,
+      "url": "https://images.pexels.com/photos/5202049/pexels-photo-5202049.jpeg",
+      "local_path": "E:\\rea-main\\TIPLABS 2.0\\output\\piloto_oculos_us\\media\\prop_candidates\\smoke_px_px_1.jpg"
+    }
+  ],
+  "imagededup_hashes": 14,
+  "imagededup_duplicates": 0,
+  "rembg_cutout": {
+    "ok": true,
+    "engine": "rembg",
+    "source_candidate": "smoke_us_us_2",
+    "output_path": "E:\\rea-main\\TIPLABS 2.0\\output\\piloto_oculos_us\\media\\prop_eyeglasses_cutout_rembg.png",
+    "size": "1920x1280",
+    "transparent_pct": 90.4
+  },
+  "footage_videos_found": 5,
+  "footage_scenes_scored": 16,
+  "footage_top5": [
+    {
+      "video_id": "BV8LjNXVKUc",
+      "channel": "Core Process 4.0",
+      "licenca": "licenciado",
+      "url": "https://www.youtube.com/watch?v=BV8LjNXVKUc",
+      "scene_index": 1,
+      "start_s": 24.867,
+      "end_s": 33.1,
+      "openclip_score": 0.363,
+      "frame_path": "E:\\rea-main\\TIPLABS 2.0\\output\\piloto_oculos_us\\media\\yt_v4\\frames\\scene_001.png"
+    },
+    {
+      "video_id": "BV8LjNXVKUc",
+      "channel": "Core Process 4.0",
+      "licenca": "licenciado",
+      "url": "https://www.youtube.com/watch?v=BV8LjNXVKUc",
+      "scene_index": 2,
+      "start_s": 33.1,
+      "end_s": 42.2,
+      "openclip_score": 0.2992,
+      "frame_path": "E:\\rea-main\\TIPLABS 2.0\\output\\piloto_oculos_us\\media\\yt_v4\\frames\\scene_002.png"
+    },
+    {
+      "video_id": "ko5aHPa509o",
+      "channel": "Maker China",
+      "licenca": "licenciado",
+      "url": "https://www.youtube.com/watch?v=ko5aHPa509o",
+      "scene_index": 0,
+      "start_s": 3.917,
+      "end_s": 7.05,
+      "openclip_score": 0.2789,
+      "frame_path": "E:\\rea-main\\TIPLABS 2.0\\output\\piloto_oculos_us\\media\\yt_v2\\frames\\scene_000.png"
+    },
+    {
+      "video_id": "fSKRh3ldUgA",
+      "channel": "Prime Process",
+      "licenca": "licenciado",
+      "url": "https://www.youtube.com/watch?v=fSKRh3ldUgA",
+      "scene_index": 0,
+      "start_s": 0.0,
+      "end_s": 3.267,
+      "openclip_score": 0.2649,
+      "frame_path": "E:\\rea-main\\TIPLABS 2.0\\output\\piloto_oculos_us\\media\\yt_v0\\frames\\scene_000.png"
+    },
+    {
+      "video_id": "BV8LjNXVKUc",
+      "channel": "Core Process 4.0",
+      "licenca": "licenciado",
+      "url": "https://www.youtube.com/watch?v=BV8LjNXVKUc",
+      "scene_index": 0,
+      "start_s": 0.0,
+      "end_s": 3.367,
+      "openclip_score": 0.2591,
+      "frame_path": "E:\\rea-main\\TIPLABS 2.0\\output\\piloto_oculos_us\\media\\yt_v4\\frames\\scene_000.png"
+    }
+  ]
+}

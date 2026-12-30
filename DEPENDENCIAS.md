@@ -43,7 +43,16 @@ Todas as ferramentas listadas abaixo foram auditadas quanto à compatibilidade c
 
 ---
 
-## 4. Ferramentas Explicitamente Fora de Escopo (Não Adicionar)
+## 4. Assets de Áudio Licenciados (`assets/music/` e `assets/sfx/`)
+
+| Asset | Origem | Licença | Uso |
+| :--- | :--- | :--- | :--- |
+| `assets/music/investigative_minimal.mp3` | Mixkit #188 (*Echoes — investigative minimal pulse*) | Mixkit Stock Music Free License (uso comercial/YouTube permitido) | Cama musical com auto-ducking sob a voz e corte seco no Black Beat |
+| `assets/sfx/*.wav` (14 arquivos) | Biblioteca editorial Vox/TipLabs (`pop.wav`, `risco.wav`, `subida.wav`, `pagina.wav`, `baque.wav`, etc.) | Livre para uso comercial interno | SFX pontuais respeitando teto de 1 SFX a cada 4–6s |
+
+---
+
+## 5. Ferramentas Explicitamente Fora de Escopo (Não Adicionar)
 - Outro motor de animação (Remotion já cobre 100% da composição).
 - Upscalers pesados.
 - Geradores de música IA / senoides artificiais (trilhas devem ser arquivos reais licenciados em `assets/music/`).
