@@ -1,0 +1,10 @@
+{
+  "name": "tiplabs-dna-elementar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TipLabs 2.0 — Fase 1: Schemas TypeScript e Validador do DNA Elementar (PRD v2.1)",
+  "scripts": {
+    "test:ts": "node --test tests/ts/*.test.ts"
+  }
+}

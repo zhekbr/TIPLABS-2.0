@@ -1,0 +1,115 @@
+import React from "react";
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import type { Beat } from "../types";
+
+export interface SourceCalloutProps {
+  beat: Beat;
+  highlightNumber?: string;
+}
+
+const NUMBER_RE = /(\$?\d[\d.,]*%?|\b\d+\s*(?:milh[õo]es|bilh[õo]es|million|billion|tons?|toneladas?)\b)/i;
+
+function findNumberTriggerFrame(beat: Beat, fps: number): number {
+  const words = beat.audio.word_timestamps ?? [];
+  for (const w of words) {
+    if (/\d/.test(w.word)) {
+      return Math.max(0, Math.round((w.start_ms / 1000) * fps));
+    }
+  }
+  return 0;
+}
+
+function splitClaimWithNumber(text: string, explicitNumber?: string): [string, string, string] {
+  if (explicitNumber && text.includes(explicitNumber)) {
+    const idx = text.indexOf(explicitNumber);
+    return [text.slice(0, idx), explicitNumber, text.slice(idx + explicitNumber.length)];
+  }
+  const match = text.match(NUMBER_RE);
+  if (!match || match.index === undefined) {
+    return [text, "", ""];
+  }
+  return [
+    text.slice(0, match.index),
+    match[0],
+    text.slice(match.index + match[0].length),
+  ];
+}
+
+export const SourceCallout: React.FC<SourceCalloutProps> = ({ beat, highlightNumber }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  const triggerFrame = findNumberTriggerFrame(beat, fps);
+  const localFrame = Math.max(0, frame - triggerFrame);
+
+  const progress = spring({
+    frame: localFrame,
+    fps,
+    config: { damping: 16, stiffness: 160, mass: 0.7 },
+  });
+
+  const opacity = frame < triggerFrame ? 0 : interpolate(progress, [0, 1], [0, 1]);
+  const translateY = interpolate(progress, [0, 1], [28, 0]);
+  const [before, keyNumber, after] = splitClaimWithNumber(beat.narration_text, highlightNumber);
+
+  const sourceLabel = beat.fonte
+    ? `${beat.fonte.nome}${beat.fonte.data ? ` (${beat.fonte.data})` : ""}`
+    : beat.media.credito || "Fonte documental";
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 64,
+        bottom: 120,
+        maxWidth: 820,
+        padding: "22px 28px",
+        backgroundColor: "rgba(15, 15, 15, 0.88)",
+        borderLeft: "5px solid #E53935",
+        borderRadius: 8,
+        boxShadow: "0 18px 42px rgba(0, 0, 0, 0.55)",
+        opacity,
+        transform: `translateY(${translateY}px)`,
+        fontFamily: "'Inter', 'Helvetica Neue', Arial, sans-serif",
+      }}
+    >
+      <div
+        style={{
+          color: "#FFFFFF",
+          fontSize: 32,
+          lineHeight: 1.32,
+          fontWeight: 600,
+          letterSpacing: "-0.01em",
+        }}
+      >
+        <span>{before}</span>
+        {keyNumber ? (
+          <span
+            style={{
+              color: "#FF4D4D",
+              fontStyle: "italic",
+              fontWeight: 800,
+              padding: "0 4px",
+            }}
+          >
+            {keyNumber}
+          </span>
+        ) : null}
+        <span>{after}</span>
+      </div>
+
+      <div
+        style={{
+          marginTop: 12,
+          fontSize: 16,
+          letterSpacing: "0.06em",
+          textTransform: "uppercase",
+          color: "rgba(255, 255, 255, 0.56)",
+          fontWeight: 500,
+        }}
+      >
+        FONTE: {sourceLabel}
+      </div>
+    </div>
+  );
+};
