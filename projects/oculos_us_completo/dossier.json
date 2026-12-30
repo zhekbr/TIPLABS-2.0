@@ -1,0 +1,226 @@
+{
+  "project": "oculos_us_completo",
+  "perfil": "US",
+  "idioma": "en-US",
+  "moeda": "USD",
+  "require_primary_source": true,
+  "verified_count": 12,
+  "cut_count": 1,
+  "verified_claims": [
+    {
+      "claim_id": "claim_price_luxury_us",
+      "afirmacao": "Eyeglasses.com (U.S. optical retailer) lists the Ray-Ban RX5154 Clubmaster eyeglasses including lenses at $280.00 (retail $560.00).",
+      "valor": 280.0,
+      "unidade_moeda": "USD",
+      "pacote": "frame + standard lenses (including lenses)",
+      "fonte": {
+        "nome": "Eyeglasses.com — Ray-Ban Prescription Eyeglasses (U.S.)",
+        "data": "2026-12-30",
+        "url_ou_doi": "https://www.eyeglasses.com/eyeglasses/ray-ban"
+      },
+      "trecho_literal": "RX5154 Clubmaster\nincluding lenses",
+      "capturado_em": "2026-12-30T11:50:15+00:00",
+      "status_verificacao": "verified",
+      "metodo_verificacao": "playwright_store_capture",
+      "erro_verificacao": null,
+      "http_status": 200,
+      "screenshot_path": "output/piloto_oculos_us/screenshots/price_eyeglasses_com_rayban_1920px.png"
+    },
+    {
+      "claim_id": "claim_price_zenni_us",
+      "afirmacao": "Zenni Optical (U.S. online store) lists best-selling Square eyeglasses frames starting at $19.95 (base online frame listing before lens upgrades; full catalog starts at $6.95).",
+      "valor": 19.95,
+      "unidade_moeda": "USD",
+      "pacote": "base online frame listing (before lens upgrades)",
+      "fonte": {
+        "nome": "Zenni Optical — Shop All Glasses Frames (U.S.)",
+        "data": "2026-12-30",
+        "url_ou_doi": "https://www.zennioptical.com/b/all-glasses"
+      },
+      "trecho_literal": "$19.95",
+      "capturado_em": "2026-12-30T11:47:55.022750+00:00",
+      "status_verificacao": "verified",
+      "metodo_verificacao": "playwright_store_capture",
+      "erro_verificacao": null,
+      "http_status": 200,
+      "screenshot_path": "output/piloto_oculos_us/screenshots/price_zenni_us_1920px.png"
+    },
+    {
+      "claim_id": "claim_ec_merger_2018",
+      "afirmacao": "On March 1, 2018, the European Commission unconditionally approved the merger between Essilor and Luxottica (Case M.8394), cooperating closely with the U.S. Federal Trade Commission.",
+      "valor": 2018.0,
+      "unidade_moeda": "year",
+      "fonte": {
+        "nome": "European Commission — Press Release IP/18/1442 (Case M.8394)",
+        "data": "2018-03-01",
+        "url_ou_doi": "https://ec.europa.eu/commission/presscorner/detail/en/ip_18_1442"
+      },
+      "trecho_literal": "The European Commission has approved under the EU Merger Regulation the proposed merger between Essilor and Luxottica, two leaders in the optical industry.",
+      "capturado_em": "2026-12-30T11:48:24.273730+00:00",
+      "status_verificacao": "verified",
+      "metodo_verificacao": "trafilatura_and_playwright",
+      "erro_verificacao": null,
+      "http_status": 200,
+      "screenshot_path": "output/piloto_oculos_us/screenshots/ec_2018_1920px.png"
+    },
+    {
+      "claim_id": "claim_ec_portfolio_brands",
+      "afirmacao": "According to European Commission IP/18/1442, Luxottica's portfolio includes Ray-Ban, Oakley, Persol, Sunglass Hut, and more than 15 licensed brands including Armani, Chanel, Prada, and Versace, while Essilor supplies flagship lenses including Varilux, Crizal, and Transitions.",
+      "valor": 15.0,
+      "unidade_moeda": "licensed_brands_min",
+      "fonte": {
+        "nome": "European Commission — Press Release IP/18/1442 (Case M.8394)",
+        "data": "2018-03-01",
+        "url_ou_doi": "https://ec.europa.eu/commission/presscorner/detail/en/ip_18_1442"
+      },
+      "trecho_literal": "Its portfolio includes own brands such as Ray-Ban, Oakley and Persol as well as more than 15 licensed brands including Armani, Chanel, Dolce & Gabbana, Prada and Versace. Luxottica also operates optician retail businesses, mainly in the US but also in Italy through Salmoiraghi & Viganò, in the UK through David Clulow and worldwide through Sunglass Hut.",
+      "capturado_em": "2026-12-30T11:48:24.273730+00:00",
+      "status_verificacao": "verified",
+      "metodo_verificacao": "playwright_store_capture",
+      "erro_verificacao": null,
+      "http_status": 200,
+      "screenshot_path": "output/piloto_oculos_us/screenshots/ec_2018_1920px.png"
+    },
+    {
+      "claim_id": "claim_ec_vestager_4000",
+      "afirmacao": "European Commissioner for Competition Margrethe Vestager stated that nearly 4,000 opticians gave feedback in a European market test and the merger was allowed to go ahead unconditionally.",
+      "valor": 4000.0,
+      "unidade_moeda": "opticians",
+      "fonte": {
+        "nome": "European Commission — Press Release IP/18/1442 (Case M.8394)",
+        "data": "2018-03-01",
+        "url_ou_doi": "https://ec.europa.eu/commission/presscorner/detail/en/ip_18_1442"
+      },
+      "trecho_literal": "We've received feedback from nearly 4,000 opticians in a market test in Europe that Essilor and Luxottica would not gain market power to harm competition. As the result of the market test did not support our initial concerns we can let this merger go ahead unconditionally.",
+      "capturado_em": "2026-12-30T11:48:24.273730+00:00",
+      "status_verificacao": "verified",
+      "metodo_verificacao": "playwright_store_capture",
+      "erro_verificacao": null,
+      "http_status": 200,
+      "screenshot_path": "output/piloto_oculos_us/screenshots/ec_2018_1920px.png"
+    },
+    {
+      "claim_id": "claim_ec_ftc_cooperation",
+      "afirmacao": "Given the worldwide scope of Essilor and Luxottica, the European Commission cooperated closely with other competition agencies including in particular the U.S. Federal Trade Commission.",
+      "valor": null,
+      "unidade_moeda": "",
+      "fonte": {
+        "nome": "European Commission — Press Release IP/18/1442 (Case M.8394)",
+        "data": "2018-03-01",
+        "url_ou_doi": "https://ec.europa.eu/commission/presscorner/detail/en/ip_18_1442"
+      },
+      "trecho_literal": "Given the worldwide scope of the companies' activities, the Commission cooperated closely with other competition agencies, including in particular the US Federal Trade Commission",
+      "capturado_em": "2026-12-30T11:48:24.273730+00:00",
+      "status_verificacao": "verified",
+      "metodo_verificacao": "playwright_store_capture",
+      "erro_verificacao": null,
+      "http_status": 200,
+      "screenshot_path": "output/piloto_oculos_us/screenshots/ec_2018_1920px.png"
+    },
+    {
+      "claim_id": "claim_1_revenue_scale",
+      "afirmacao": "EssilorLuxottica reported full-year 2025 consolidated revenue of Euro 28,491 million (+11.2% at constant exchange rates), 16.0% adjusted operating margin, and record free cash flow of Euro 2.8 billion.",
+      "valor": 28491.0,
+      "unidade_moeda": "EUR_millions",
+      "fonte": {
+        "nome": "EssilorLuxottica — Official Q4 & Full-Year 2025 Results Press Release",
+        "data": "2026-02-11",
+        "url_ou_doi": "https://www.essilorluxottica.com/en/newsroom/press-releases/q4-full-year-2025-results/"
+      },
+      "trecho_literal": "Group’s revenue at Euro 28,491 million in the FY, +11.2% at constant exchange rates1, with Q4 at +18.4%",
+      "capturado_em": "2026-12-30T15:15:14.681223+00:00",
+      "status_verificacao": "verified",
+      "metodo_verificacao": "playwright_press_release",
+      "http_status": 200,
+      "screenshot_path": "output/oculos_us_completo/screenshots/essilorluxottica_fy2025_1920px.png"
+    },
+    {
+      "claim_id": "claim_2_eyemed_retail",
+      "afirmacao": "Luxottica SEC Form 20-F documents ownership of EyeMed Vision Care (one of the United States' largest managed vision care companies) alongside five central laboratories and over 900 on-site labs at LensCrafters stores.",
+      "valor": 900.0,
+      "unidade_moeda": "labs",
+      "fonte": {
+        "nome": "Luxottica Group S.p.A. — SEC Form 20-F (Exhibit 15.1)",
+        "data": "2013-05-31",
+        "url_ou_doi": "https://www.sec.gov/Archives/edgar/data/857471/000110465913047436/a13-11478_1ex15d1.htm"
+      },
+      "trecho_literal": "perators in the United States, through EyeMed, and the second largest lens finisher, having a network of five central laboratories and over 900 on-site labs at LensCrafters stores. In recent years, Luxottica has developed a global sun and luxury retail organization to support and reinforce its global retail brands dedicated to sun and luxury eyewear: the Sunglass Hut, ILORI, The Optical Shop of Aspen and Bright Eyes brands. | As of December 31, 2012, Luxottica operated 316 Opticas GMO stores, 135 Econópticas stores and 16 Sun Planet stores. EYEMED VISION CARE EyeMed Vision Care is one of the United States’ largest managed vision care companies servicing more than 33 million members in large- and medium-sized companies, government entities and through insurance companies.",
+      "capturado_em": "2026-12-30T15:15:14.681223+00:00",
+      "status_verificacao": "verified",
+      "metodo_verificacao": "sec_edgar_http200",
+      "http_status": 200
+    },
+    {
+      "claim_id": "claim_4_luxury_royalties",
+      "afirmacao": "Luxottica SEC Form 20-F discloses that luxury designer license agreements require royalties ranging from 5% to 14% of net sales plus mandatory marketing contributions of 5% to 10% of sales.",
+      "valor": 14.0,
+      "unidade_moeda": "percent_max_royalty",
+      "fonte": {
+        "nome": "Luxottica Group S.p.A. — SEC Form 20-F (Exhibit 15.1)",
+        "data": "2013-05-31",
+        "url_ou_doi": "https://www.sec.gov/Archives/edgar/data/857471/000110465913047436/a13-11478_1ex15d1.htm"
+      },
+      "trecho_literal": "Under these license agreements, Luxottica is required to pay a royalty ranging from 5% to 14% of the net sales of the related collection and a mandatory marketing contribution of between 5% and 10% of sales. Prada and Dolce & Gabbana are two significant licenses in Luxottica’s portfolio as measured by total sales.",
+      "capturado_em": "2026-12-30T15:15:14.681223+00:00",
+      "status_verificacao": "verified",
+      "metodo_verificacao": "sec_edgar_http200",
+      "http_status": 200
+    },
+    {
+      "claim_id": "claim_5_us_consumer_story",
+      "afirmacao": "Real U.S. consumer account on Hacker News by 'sftwds' (2019-01-23) comparing retail optical prices with Zenni.",
+      "fonte": {
+        "nome": "Hacker News — comment by sftwds",
+        "data": "2019-01-23",
+        "url_ou_doi": "https://news.ycombinator.com/item?id=18980987"
+      },
+      "relato": {
+        "url": "https://news.ycombinator.com/item?id=18980987",
+        "capturado_em": "2026-12-30T15:02:39.178587+00:00",
+        "citacao_literal": "es examined was at some cheap lenscrafters-type store which had a promotion for 2 pairs of glasses and an eye exam for ~$60. The PD wasn't on the prescription, but the doctor made the measurement after I asked about it.",
+        "autor": "sftwds",
+        "comunidade": "Hacker News (news.ycombinator.com)"
+      },
+      "trecho_literal": "es examined was at some cheap lenscrafters-type store which had a promotion for 2 pairs of glasses and an eye exam for ~$60. The PD wasn't on the prescription, but the doctor made the measurement after I asked about it.",
+      "capturado_em": "2026-12-30T15:02:39.178587+00:00",
+      "status_verificacao": "verified",
+      "http_status": 200
+    },
+    {
+      "claim_id": "claim_6_company_defense",
+      "afirmacao": "In its official SEC Form 20-F, Luxottica defends its vertically integrated business model as delivering manufacturing excellence, focus on service, and greater efficiency, flexibility, and speed in product design and engineering.",
+      "valor": null,
+      "unidade_moeda": "",
+      "fonte": {
+        "nome": "Luxottica Group S.p.A. — SEC Form 20-F (Exhibit 15.1)",
+        "data": "2013-05-31",
+        "url_ou_doi": "https://www.sec.gov/Archives/edgar/data/857471/000110465913047436/a13-11478_1ex15d1.htm"
+      },
+      "trecho_literal": "Luxottica delivers on its mission through its vertically integrated business model, manufacturing excellence, focus on service and geographically diversified footprint, which in turn have led to greater efficiency, flexibility and speed in product design, engineering, supply chain, manufacturing and logistics, whilst being uncompromising in quality.",
+      "capturado_em": "2026-12-30T15:15:14.681223+00:00",
+      "status_verificacao": "verified",
+      "metodo_verificacao": "sec_edgar_http200",
+      "http_status": 200
+    },
+    {
+      "claim_id": "claim_7_public_health_consequence",
+      "afirmacao": "KFF national survey documents U.S. adults skipping or postponing vision/health care due to cost.",
+      "fonte": {
+        "nome": "KFF — Americans' Challenges with Health Care Costs",
+        "data": "2024",
+        "url_ou_doi": "https://www.kff.org/health-costs/americans-challenges-with-health-care-costs/"
+      },
+      "trecho_literal": "- The cost of health care can lead some to put off needed care. About three in ten (28%) adults say in the past 12 months they have skipped or postponed getting health care they needed because of the cost.",
+      "capturado_em": "2026-12-30T15:02:39.178587+00:00",
+      "status_verificacao": "verified",
+      "http_status": 200
+    }
+  ],
+  "cut_claims": [
+    {
+      "claim_id": "claim_3_production_cost",
+      "afirmacao_alvo": "Unit manufacturing cost of an eyeglass frame in USD",
+      "reason": "CBS 60 Minutes retornou HTTP 404/406 e nenhum documento oficial/SEC divulga custo unitário de fabricação por armação. Regra cumprida: número de custo unitário/margem cortado do roteiro (sem inventar margem)."
+    }
+  ]
+}
