@@ -428,3 +428,33 @@ def test_acceptance_10_capture_no_red_square_min8_candidates_and_5_videos(tmp_pa
     assert len(scanned_video_ids) == 5
     assert beat.media.candidates[0].url.endswith("vid_3")
     assert beat.media.openclip_score == 0.89
+
+
+def test_acceptance_11_forbid_na_tbd_and_missing_claim_id() -> None:
+    """Fala/tela com N/A, TBD ou claim_id inexistente no dossiê reprova em strict."""
+    beat = Beat(
+        beat_id="b_001",
+        camada_narrativa="comentario",
+        narration_text="Pick up a pair of frames and the tag reads N/A, while the budget pair is TBD.",
+        claim_id="claim_does_not_exist_in_dossier",
+        media=BeatMedia(
+            visual_type="colagem_2_5d",
+            origem_url="https://images.unsplash.com/photo-1556306510.png",
+            licenca="licenciado",
+        ),
+    )
+    script = VideoScript(
+        script_id="na_tbd_test",
+        title="Eyewear US",
+        perfil="US",
+        chapters=[Chapter(chapter_id="c1", kind="hook", title="Hook", beats=[beat])],
+    )
+
+    res = validate_script(script, strict_render=True)
+    assert not res.valid
+    codes = {e.code for e in res.errors}
+    assert "FORBIDDEN_PLACEHOLDER_TEXT" in codes
+    assert "CLAIM_NOT_FOUND_IN_DOSSIER" in codes
+    assert any("N/A" in e.message and e.beat_id == "b_001" for e in res.errors)
+    assert any("TBD" in e.message and e.beat_id == "b_001" for e in res.errors)
+    assert any("claim_does_not_exist_in_dossier" in e.message for e in res.errors)

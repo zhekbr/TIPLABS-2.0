@@ -102,6 +102,13 @@ FORBIDDEN_VISIBLE_PLACEHOLDERS: tuple[str, ...] = (
     "placeholder",
 )
 
+# Tokens de placeholder com fronteira de palavra proibidos na fala/tela (ex.: N/A, TBD)
+_FORBIDDEN_PLACEHOLDER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("N/A", re.compile(r"(?<![a-zA-Z0-9])n/a(?![a-zA-Z0-9])", re.IGNORECASE)),
+    ("TBD", re.compile(r"\btbd\b", re.IGNORECASE)),
+    ("to be determined", re.compile(r"\bto\s+be\s+determined\b", re.IGNORECASE)),
+)
+
 # Blocklist ativa de vazamento de fixtures de teste em produção (Regra-mãe 3)
 FIXTURE_LEAK_BLOCKLIST: tuple[str, ...] = (
     "abc123",
@@ -680,7 +687,7 @@ def _check_visible_placeholders(
     flat_beats: list[tuple[Chapter, Beat]],
     errors: list[ValidationIssue],
 ) -> None:
-    """Trava 7: texto de técnica / placeholder nunca vai pra tela."""
+    """Trava 7: texto de técnica / placeholder (incl. N/A e TBD) nunca vai pra fala ou tela."""
     for chapter, beat in flat_beats:
         for field_name, text in _collect_visible_strings(beat):
             lowered = text.lower()
@@ -695,6 +702,20 @@ def _check_visible_placeholders(
                             message=(
                                 f"Texto de técnica/placeholder proibido ('{bad}') detectado em "
                                 f"'{field_name}' no beat '{beat.beat_id}'."
+                            ),
+                        )
+                    )
+            for label, pattern in _FORBIDDEN_PLACEHOLDER_PATTERNS:
+                if pattern.search(text):
+                    errors.append(
+                        ValidationIssue(
+                            code="FORBIDDEN_PLACEHOLDER_TEXT",
+                            severity="error",
+                            chapter_id=chapter.chapter_id,
+                            beat_id=beat.beat_id,
+                            message=(
+                                f"Placeholder proibido ('{label}') detectado em "
+                                f"'{field_name}' no beat '{beat.beat_id}'. Render abortado."
                             ),
                         )
                     )
@@ -1142,13 +1163,30 @@ def _check_verified_claims_and_fabricated_assets(
     seen_hashes: dict[str, str] = {}
 
     for chapter, beat in flat_beats:
+        referenced_cids = [
+            c for c in dict.fromkeys([beat.claim_id, beat.media.claim_id]) if c
+        ]
         cid = beat.claim_id or beat.media.claim_id
         needs_claim = (
             beat.camada_narrativa in ("dado", "relato", "autoridade")
             or beat.empresa_nomeada
         )
-        if script.claims and needs_claim:
-            if not cid or cid not in claims_by_id:
+        # Qualquer claim_id citado em qualquer beat precisa existir no dossiê e estar verified
+        for ref_cid in referenced_cids:
+            if ref_cid not in claims_by_id:
+                errors.append(
+                    ValidationIssue(
+                        code="CLAIM_NOT_FOUND_IN_DOSSIER",
+                        severity="error",
+                        chapter_id=chapter.chapter_id,
+                        beat_id=beat.beat_id,
+                        message=(
+                            f"Beat '{beat.beat_id}' referencia claim_id '{ref_cid}' "
+                            "inexistente no dossiê. Render abortado."
+                        ),
+                    )
+                )
+            elif claims_by_id[ref_cid].status_verificacao != "verified":
                 errors.append(
                     ValidationIssue(
                         code="CLAIM_UNVERIFIED",
@@ -1156,24 +1194,25 @@ def _check_verified_claims_and_fabricated_assets(
                         chapter_id=chapter.chapter_id,
                         beat_id=beat.beat_id,
                         message=(
-                            f"Beat '{beat.beat_id}' ({beat.camada_narrativa}) exige claim_id "
-                            "verificada no dossiê."
+                            f"Beat '{beat.beat_id}' referencia claim '{ref_cid}' não verificada "
+                            f"(status='{claims_by_id[ref_cid].status_verificacao}')."
                         ),
                     )
                 )
-            elif claims_by_id[cid].status_verificacao != "verified":
-                errors.append(
-                    ValidationIssue(
-                        code="CLAIM_UNVERIFIED",
-                        severity="error",
-                        chapter_id=chapter.chapter_id,
-                        beat_id=beat.beat_id,
-                        message=(
-                            f"Beat '{beat.beat_id}' referencia claim '{cid}' não verificada "
-                            f"(status='{claims_by_id[cid].status_verificacao}')."
-                        ),
-                    )
+
+        if script.claims and needs_claim and not cid:
+            errors.append(
+                ValidationIssue(
+                    code="CLAIM_UNVERIFIED",
+                    severity="error",
+                    chapter_id=chapter.chapter_id,
+                    beat_id=beat.beat_id,
+                    message=(
+                        f"Beat '{beat.beat_id}' ({beat.camada_narrativa}) exige claim_id "
+                        "verificada no dossiê."
+                    ),
                 )
+            )
 
         # 2. Detecção de PDF fabricado localmente se passando por documento real
         if beat.media.visual_type == "pdf_academico":
