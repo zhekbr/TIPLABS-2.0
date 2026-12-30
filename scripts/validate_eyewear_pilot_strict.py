@@ -61,8 +61,8 @@ def build_pilot_hook_script() -> VideoScript:
             beat_id="b_001",
             camada_narrativa="comentario",
             narration_text=(
-                "Open Eyeglasses dot com for a Ray-Ban Clubmaster RX5154 with lenses, "
-                "and the tag hits $280 — while a base frame listing on Zenni Optical starts at $19.95."
+                "A Ray-Ban Clubmaster with lenses costs $280 on Eyeglasses.com "
+                "— while a base frame on Zenni starts at $19.95."
             ),
             voice_direction="curious",
             claim_id="claim_price_luxury_us",

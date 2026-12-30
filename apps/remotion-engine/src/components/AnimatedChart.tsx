@@ -39,11 +39,15 @@ export const AnimatedChart: React.FC<AnimatedChartProps> = ({ beat, currencySymb
     config: { damping: 14, stiffness: 150 },
   });
 
+  const isEnglish = prefix === "$";
+  const headerTag = isEnglish ? "VERIFIED DATA" : "DADOS VERIFICADOS";
+  const sourcePrefix = isEnglish ? "SOURCE:" : "FONTE:";
+
   return (
     <AbsoluteFill
       style={{
         backgroundColor: "#0F1117",
-        padding: "84px 110px",
+        padding: "76px 100px",
         fontFamily: "'Inter', 'Helvetica Neue', Arial, sans-serif",
         justifyContent: "space-between",
         overflow: "hidden",
@@ -63,16 +67,16 @@ export const AnimatedChart: React.FC<AnimatedChartProps> = ({ beat, currencySymb
           <div>
             <div
               style={{
-                fontSize: 20,
+                fontSize: 22,
                 letterSpacing: "0.14em",
                 textTransform: "uppercase",
                 color: "#FF5252",
                 fontWeight: 700,
               }}
             >
-              DADOS VERIFICADOS
+              {headerTag}
             </div>
-            <div style={{ fontSize: 44, fontWeight: 800, color: "#FFFFFF", marginTop: 10 }}>
+            <div style={{ fontSize: 48, fontWeight: 800, color: "#FFFFFF", marginTop: 10 }}>
               {chart.title}
             </div>
           </div>
@@ -80,12 +84,12 @@ export const AnimatedChart: React.FC<AnimatedChartProps> = ({ beat, currencySymb
           {ratio && ratio > 1 ? (
             <div
               style={{
-                padding: "14px 24px",
-                borderRadius: 10,
-                backgroundColor: "rgba(229, 57, 53, 0.2)",
-                border: "2px solid #E53935",
+                padding: "16px 32px",
+                borderRadius: 12,
+                backgroundColor: "rgba(229, 57, 53, 0.22)",
+                border: "3px solid #E53935",
                 color: "#FF6B6B",
-                fontSize: 34,
+                fontSize: 48,
                 fontWeight: 900,
                 opacity: ratioSpring,
                 transform: `scale(${interpolate(ratioSpring, [0, 1], [0.85, 1])})`,
@@ -96,15 +100,15 @@ export const AnimatedChart: React.FC<AnimatedChartProps> = ({ beat, currencySymb
           ) : null}
         </div>
 
-        <svg width="1700" height="600" viewBox="0 0 1700 600">
+        <svg width="1720" height="620" viewBox="0 0 1720 620">
           {[0, 0.25, 0.5, 0.75, 1].map((t) => {
-            const y = 500 - t * 420;
+            const y = 490 - t * 400;
             return (
               <line
                 key={t}
                 x1={80}
                 y1={y}
-                x2={1620}
+                x2={1640}
                 y2={y}
                 stroke="rgba(255,255,255,0.09)"
                 strokeWidth={2}
@@ -113,21 +117,20 @@ export const AnimatedChart: React.FC<AnimatedChartProps> = ({ beat, currencySymb
           })}
 
           {data.map((item, idx) => {
-            // Distribui a entrada de cada barra ao longo da primeira metade do beat (a cada ~2–3s)
-            const triggerFrame = Math.round(idx * Math.min(fps * 2.4, (durationInFrames * 0.45) / data.length));
+            const triggerFrame = Math.round(idx * Math.min(fps * 2.2, (durationInFrames * 0.42) / data.length));
             const grow = spring({
               frame: Math.max(0, frame - triggerFrame),
               fps,
               config: { damping: 16, stiffness: 120 },
             });
 
-            const barSlot = 1480 / data.length;
-            const barW = Math.min(220, barSlot * 0.52);
+            const barSlot = 1500 / data.length;
+            const barW = Math.min(260, barSlot * 0.48);
             const x = 110 + idx * barSlot + (barSlot - barW) / 2;
-            const targetH = (item.value / maxVal) * 400;
+            const targetH = Math.max(36, (item.value / maxVal) * 380);
             const currentH = targetH * grow;
-            const y = 500 - currentH;
-            const formattedVal = `${prefix ? `${prefix} ` : ""}${item.value}${suffix}`;
+            const y = 490 - currentH;
+            const formattedVal = `${prefix}${Number.isInteger(item.value) ? item.value : item.value.toFixed(2)}${suffix}`;
 
             return (
               <g key={item.label}>
@@ -136,27 +139,27 @@ export const AnimatedChart: React.FC<AnimatedChartProps> = ({ beat, currencySymb
                   y={y}
                   width={barW}
                   height={Math.max(0, currentH)}
-                  rx={10}
+                  rx={12}
                   fill={item.accent ? "#E53935" : "#3B82F6"}
                 />
                 <text
                   x={x + barW / 2}
-                  y={y - 18}
+                  y={y - 22}
                   textAnchor="middle"
                   fill="#FFFFFF"
-                  fontSize={34}
-                  fontWeight={800}
+                  fontSize={46}
+                  fontWeight={900}
                   opacity={interpolate(grow, [0.4, 1], [0, 1], { extrapolateLeft: "clamp" })}
                 >
                   {formattedVal}
                 </text>
                 <text
                   x={x + barW / 2}
-                  y={555}
+                  y={562}
                   textAnchor="middle"
-                  fill="rgba(255,255,255,0.82)"
-                  fontSize={26}
-                  fontWeight={600}
+                  fill="#FFFFFF"
+                  fontSize={36}
+                  fontWeight={800}
                 >
                   {item.label}
                 </text>
@@ -165,8 +168,8 @@ export const AnimatedChart: React.FC<AnimatedChartProps> = ({ beat, currencySymb
           })}
         </svg>
 
-        <div style={{ fontSize: 18, color: "rgba(255,255,255,0.48)" }}>
-          FONTE: {beat.fonte?.nome || beat.media.credito || "Dossiê documental"}
+        <div style={{ fontSize: 18, color: "rgba(255,255,255,0.52)" }}>
+          {sourcePrefix} {beat.fonte?.nome || beat.media.credito || "Documentary dossier"}
         </div>
       </div>
     </AbsoluteFill>

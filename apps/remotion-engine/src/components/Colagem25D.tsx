@@ -41,11 +41,13 @@ export const Colagem25D: React.FC<Colagem25DProps> = ({ beat, currencySymbol }) 
     extrapolateRight: "clamp",
   });
 
-  // Entradas escalonadas: preço dispara no timestamp exato da palavra falada (anchor_word / dígito)
+  // Entradas escalonadas: preços disparam no timestamp exato das palavras faladas
   const leftSpring = spring({ frame, fps, config: { damping: 14, stiffness: 120, mass: 0.7 } });
-  const priceWord = (beat.audio.word_timestamps ?? []).find(
+  const priceWords = (beat.audio.word_timestamps ?? []).filter(
     (w) => /\d/.test(w.word) || w.word.includes(currencySymbol),
   );
+  const priceWord = priceWords[0];
+  const secondPriceWord = priceWords[1];
   const tagFrame = priceWord
     ? Math.max(0, Math.round((priceWord.start_ms / 1000) * fps))
     : Math.round(fps * 1.8);
@@ -54,13 +56,15 @@ export const Colagem25D: React.FC<Colagem25DProps> = ({ beat, currencySymbol }) 
     fps,
     config: { damping: 12, stiffness: 180 },
   });
-  const rightFrame = Math.round(fps * 3.8);
+  const rightFrame = secondPriceWord
+    ? Math.max(tagFrame + 10, Math.round((secondPriceWord.start_ms / 1000) * fps))
+    : Math.round(fps * 3.8);
   const rightSpring = spring({
     frame: Math.max(0, frame - rightFrame),
     fps,
     config: { damping: 14, stiffness: 120, mass: 0.7 },
   });
-  const badgeFrame = Math.round(fps * 6.0);
+  const badgeFrame = Math.min(Math.max(rightFrame + 15, Math.round(fps * 5.2)), Math.max(1, durationInFrames - 20));
   const badgeSpring = spring({
     frame: Math.max(0, frame - badgeFrame),
     fps,

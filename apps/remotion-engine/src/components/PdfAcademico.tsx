@@ -113,6 +113,9 @@ export const PdfAcademico: React.FC<PdfAcademicoProps> = ({ beat }) => {
   const resolvedImgSrc = rawImg.startsWith("static:")
     ? staticFile(rawImg.slice("static:".length))
     : rawImg;
+  const isLandscapeScreenshot = /1920px|screenshot/i.test(rawImg);
+  const docW = isLandscapeScreenshot ? 1620 : 1120;
+  const docH = isLandscapeScreenshot ? 912 : 1580;
 
   return (
     <AbsoluteFill
@@ -126,9 +129,9 @@ export const PdfAcademico: React.FC<PdfAcademicoProps> = ({ beat }) => {
       <div
         style={{
           position: "relative",
-          width: 1120,
-          height: 1580,
-          transform: `perspective(1400px) rotateX(9deg) translateY(${panY}px) scale(${scale})`,
+          width: docW,
+          height: docH,
+          transform: `perspective(1400px) rotateX(${isLandscapeScreenshot ? 6 : 9}deg) translateY(${panY}px) scale(${scale})`,
           transformOrigin: "center center",
           boxShadow: "0 36px 90px rgba(0,0,0,0.75)",
           backgroundColor: "#FFFFFF",
@@ -139,7 +142,7 @@ export const PdfAcademico: React.FC<PdfAcademicoProps> = ({ beat }) => {
           style={{
             width: "100%",
             height: "100%",
-            objectFit: "cover",
+            objectFit: isLandscapeScreenshot ? "fill" : "cover",
             display: "block",
           }}
         />
