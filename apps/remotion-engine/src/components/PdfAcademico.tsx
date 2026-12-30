@@ -189,28 +189,6 @@ export const PdfAcademico: React.FC<PdfAcademicoProps> = ({ beat }) => {
           );
         })}
       </div>
-
-      {/* Selo de fonte em margem segura superior-esquerda */}
-      {sourceLabel ? (
-        <div
-          style={{
-            position: "absolute",
-            top: 32,
-            left: 48,
-            maxWidth: 1200,
-            padding: "8px 16px",
-            borderRadius: 6,
-            backgroundColor: "rgba(10, 12, 18, 0.78)",
-            color: "rgba(255,255,255,0.86)",
-            fontSize: 16,
-            fontWeight: 600,
-            letterSpacing: "0.05em",
-            textTransform: "uppercase",
-          }}
-        >
-          SOURCE: {sourceLabel}
-        </div>
-      ) : null}
     </AbsoluteFill>
   );
 };

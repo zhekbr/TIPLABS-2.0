@@ -19,6 +19,27 @@ class RenderFrameDuplicate(BaseModel):
     hamming_distance: int
 
 
+class FrozenFrameSegment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start_s: float
+    end_s: float
+    duration_s: float
+
+
+class RenderFreezeReport(BaseModel):
+    """Auditoria de frames congelados (>0.5s) via imagededup entre frames vizinhos do render final."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    video_path: str
+    frames_audited: int
+    black_frames_skipped: int
+    max_allowed_freeze_s: float
+    passed: bool
+    frozen_segments: list[FrozenFrameSegment] = Field(default_factory=list)
+
+
 class RenderRepetitionReport(BaseModel):
     """Auditoria de telas quase idênticas no MP4 final renderizado via imagededup (PHash)."""
 
@@ -168,4 +189,91 @@ def audit_rendered_video_repetition(
             black_frames_skipped=black_skipped,
             passed=len(duplicates) == 0,
             duplicates=duplicates,
+        )
+
+
+def audit_rendered_video_freezes(
+    video_path: Path,
+    *,
+    sample_interval_s: float = 0.25,
+    max_freeze_s: float = 0.5,
+    max_hamming_distance: int = 1,
+) -> RenderFreezeReport:
+    """Detecta frames congelados por mais de `max_freeze_s` (padrão 0.5s) usando imagededup (PHash)
+    entre frames VIZINHOS do render final. Ignora telas pretas (Black Beat) e reporta timestamps exatos."""
+    if not video_path.exists():
+        raise FileNotFoundError(f"Vídeo renderizado não encontrado: {video_path}")
+
+    with tempfile.TemporaryDirectory(prefix="tiplabs_freeze_audit_") as tmp:
+        tmp_dir = Path(tmp)
+        fps_val = 1.0 / max(0.05, sample_interval_s)
+        proc = subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-v",
+                "error",
+                "-i",
+                str(video_path),
+                "-vf",
+                f"fps={fps_val:.3f},scale=320:180",
+                str(tmp_dir / "z_%06d.png"),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(f"FFmpeg falhou ao extrair frames para auditoria de freeze: {proc.stderr[:300]}")
+
+        frame_files = sorted(tmp_dir.glob("z_*.png"))
+        frozen_segments: list[FrozenFrameSegment] = []
+        black_skipped = 0
+        audited = 0
+
+        prev_hash: Optional[str] = None
+        run_start_s: Optional[float] = None
+        prev_ts_s: float = 0.0
+
+        def _flush_run(end_ts: float) -> None:
+            nonlocal run_start_s
+            if run_start_s is not None:
+                dur = round(end_ts - run_start_s, 2)
+                if dur > max_freeze_s:
+                    frozen_segments.append(
+                        FrozenFrameSegment(
+                            start_s=round(run_start_s, 2),
+                            end_s=round(end_ts, 2),
+                            duration_s=dur,
+                        )
+                    )
+                run_start_s = None
+
+        for idx, fpath in enumerate(frame_files):
+            ts_s = round(idx * sample_interval_s, 3)
+            if _is_black_frame(fpath):
+                black_skipped += 1
+                _flush_run(prev_ts_s)
+                prev_hash = None
+                continue
+
+            cur_hash = compute_perceptual_hash(fpath)
+            audited += 1
+            if prev_hash is not None and hamming_distance_hex(prev_hash, cur_hash) <= max_hamming_distance:
+                if run_start_s is None:
+                    run_start_s = prev_ts_s
+            else:
+                _flush_run(prev_ts_s)
+            prev_hash = cur_hash
+            prev_ts_s = ts_s
+
+        _flush_run(prev_ts_s)
+
+        return RenderFreezeReport(
+            video_path=str(video_path),
+            frames_audited=audited,
+            black_frames_skipped=black_skipped,
+            max_allowed_freeze_s=max_freeze_s,
+            passed=len(frozen_segments) == 0,
+            frozen_segments=frozen_segments,
         )

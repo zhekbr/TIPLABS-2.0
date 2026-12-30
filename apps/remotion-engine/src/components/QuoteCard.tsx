@@ -199,28 +199,22 @@ export const QuoteCard: React.FC<QuoteCardProps> = ({ beat }) => {
               {authorRole}
             </div>
           ) : null}
+          {source ? (
+            <div
+              style={{
+                marginTop: 14,
+                fontFamily: "'Inter', sans-serif",
+                color: "rgba(255,255,255,0.54)",
+                fontSize: 15,
+                fontWeight: 500,
+                letterSpacing: "0.04em",
+                opacity: authorEnter,
+              }}
+            >
+              {source}
+            </div>
+          ) : null}
         </div>
-      </div>
-
-      {/* Rodapé de fonte em zona segura superior-esquerda */}
-      <div
-        style={{
-          position: "absolute",
-          top: 32,
-          left: 48,
-          maxWidth: 1200,
-          padding: "8px 16px",
-          borderRadius: 6,
-          backgroundColor: "rgba(10, 12, 18, 0.78)",
-          fontFamily: "'Inter', sans-serif",
-          color: "rgba(255,255,255,0.84)",
-          fontSize: 16,
-          fontWeight: 600,
-          textTransform: "uppercase",
-          letterSpacing: "0.06em",
-        }}
-      >
-        SOURCE: {source}
       </div>
     </AbsoluteFill>
   );

@@ -331,28 +331,6 @@ export const Colagem25D: React.FC<Colagem25DProps> = ({ beat, currencySymbol }) 
           ) : null}
         </div>
       </div>
-
-      {/* Rodapé de fonte em zona segura superior-esquerda (nunca colide com legenda nem corta na borda) */}
-      {sourceText ? (
-        <div
-          style={{
-            position: "absolute",
-            top: 32,
-            left: 48,
-            maxWidth: 1100,
-            padding: "8px 16px",
-            borderRadius: 6,
-            backgroundColor: "rgba(10, 12, 18, 0.72)",
-            fontSize: 16,
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
-            color: "rgba(255,255,255,0.72)",
-            fontWeight: 600,
-          }}
-        >
-          {sourcePrefix} {sourceText}
-        </div>
-      ) : null}
     </AbsoluteFill>
   );
 };

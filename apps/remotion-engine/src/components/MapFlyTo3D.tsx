@@ -225,28 +225,6 @@ export const MapFlyTo3D: React.FC<MapFlyTo3DProps> = ({ beat }) => {
         </div>
       </div>
 
-      {/* Créditos + Fonte em margem segura superior */}
-      {source ? (
-        <div
-          style={{
-            position: "absolute",
-            top: 32,
-            left: 48,
-            maxWidth: 1120,
-            padding: "8px 16px",
-            borderRadius: 6,
-            backgroundColor: "rgba(10, 12, 18, 0.80)",
-            color: "rgba(255,255,255,0.86)",
-            fontSize: 16,
-            fontWeight: 600,
-            textTransform: "uppercase",
-            letterSpacing: "0.05em",
-          }}
-        >
-          SOURCE: {source}
-        </div>
-      ) : null}
-
       {beat.media.credito ? (
         <div
           style={{

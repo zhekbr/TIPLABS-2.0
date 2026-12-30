@@ -205,22 +205,22 @@ export const AnimatedChart: React.FC<AnimatedChartProps> = ({ beat, currencySymb
             );
           })}
         </svg>
-      </div>
 
-      {/* Rodapé de fonte em zona segura superior-esquerda (nunca sob a legenda) */}
-      <div
-        style={{
-          position: "absolute",
-          top: 24,
-          left: 96,
-          fontSize: 16,
-          letterSpacing: "0.05em",
-          textTransform: "uppercase",
-          color: "rgba(255,255,255,0.68)",
-          fontWeight: 600,
-        }}
-      >
-        {sourcePrefix} {sourceText}
+        {/* Rodapé pequeno dentro do próprio cartão de dado (sem banner no topo da tela) */}
+        {sourceText ? (
+          <div
+            style={{
+              marginTop: 8,
+              fontSize: 15,
+              letterSpacing: "0.05em",
+              textTransform: "uppercase",
+              color: "rgba(255,255,255,0.52)",
+              fontWeight: 500,
+            }}
+          >
+            {sourcePrefix} {sourceText}
+          </div>
+        ) : null}
       </div>
     </AbsoluteFill>
   );

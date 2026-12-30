@@ -138,27 +138,6 @@ export const SourceCallout: React.FC<SourceCalloutProps> = ({ beat, highlightNum
             marginTop: 34,
           }}
         />
-
-        {sourceLabel ? (
-          <div
-            style={{
-              position: "absolute",
-              top: 32,
-              left: 48,
-              maxWidth: 1200,
-              padding: "8px 16px",
-              borderRadius: 6,
-              backgroundColor: "rgba(10, 12, 18, 0.72)",
-              fontSize: 16,
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-              color: "rgba(255, 255, 255, 0.72)",
-              fontWeight: 600,
-            }}
-          >
-            SOURCE: {sourceLabel}
-          </div>
-        ) : null}
       </div>
     );
   }

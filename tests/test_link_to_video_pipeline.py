@@ -512,3 +512,60 @@ def test_component_framing_ledger_and_rapidocr_visual_heuristics() -> None:
     )
     res = validate_script(script, strict_render=True)
     assert any(e.code == "REPEATED_COMPONENT_FRAMING_STREAK" and e.beat_id == "b_3" for e in res.errors)
+
+
+def test_footage_prep_never_freezes_and_freeze_auditor_catches_over_0_5s(tmp_path: Path) -> None:
+    """Testa cascata anti-congelamento (1) slowdown <=0.7x, (2) crossfade loop, (3) split 2 clipes
+    e valida que `audit_rendered_video_freezes` reprova frame parado > 0.5s com timestamps exatos."""
+    import subprocess
+
+    from services.api.media.dedup_service import audit_rendered_video_freezes
+    from services.api.media.footage_prep import prepare_footage_for_beat
+
+    # Gera 2 clipes curtos (3.0s) com movimento real (testsrc2)
+    clip1 = tmp_path / "clip1.mp4"
+    clip2 = tmp_path / "clip2.mp4"
+    for p, freq in ((clip1, "testsrc2=size=320x180:rate=30:duration=3"), (clip2, "smptebars=size=320x180:rate=30:duration=3")):
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", freq, "-pix_fmt", "yuv420p", str(p)],
+            check=True,
+        )
+
+    # (1) Beat de 4.0s sobre clipe de 3.0s -> desacelera para 0.75x (>= 0.7x)
+    r_slow = prepare_footage_for_beat(clip1, beat_duration_s=4.0, output_path=tmp_path / "out_slow.mp4")
+    assert r_slow.strategy == "slowdown"
+    assert 0.7 <= r_slow.playback_speed <= 0.8
+    assert r_slow.output_duration_s >= 3.9
+
+    # (2) Beat de 5.5s sem clipe secundário -> loop com crossfade no ponto de menor movimento
+    r_loop = prepare_footage_for_beat(clip1, beat_duration_s=5.5, output_path=tmp_path / "out_loop.mp4")
+    assert r_loop.strategy == "crossfade_loop"
+    assert r_loop.loop_seam_s is not None
+    assert r_loop.output_duration_s >= 5.4
+
+    # (3) Beat de 5.5s com clipe secundário -> corta o beat em 2 clipes do mesmo assunto
+    r_split = prepare_footage_for_beat(
+        clip1,
+        beat_duration_s=5.5,
+        output_path=tmp_path / "out_split.mp4",
+        secondary_clip_path=clip2,
+        prefer_split_when_secondary=True,
+    )
+    assert r_split.strategy == "split_two_clips"
+    assert r_split.output_duration_s >= 5.4
+
+    # Auditoria de frame congelado > 0.5s via imagededup entre frames vizinhos
+    frozen_mp4 = tmp_path / "frozen.mp4"
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-v", "error",
+            "-f", "lavfi", "-i", "color=c=blue:s=320x180:r=10:d=2",
+            "-vf", "drawbox=x=40:y=40:w=240:h=100:color=yellow@1:t=fill",
+            "-pix_fmt", "yuv420p", str(frozen_mp4),
+        ],
+        check=True,
+    )
+    frep = audit_rendered_video_freezes(frozen_mp4, sample_interval_s=0.25, max_freeze_s=0.5)
+    assert not frep.passed
+    assert len(frep.frozen_segments) >= 1
+    assert frep.frozen_segments[0].duration_s > 0.5
