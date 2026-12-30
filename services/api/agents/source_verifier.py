@@ -27,6 +27,29 @@ except ImportError:
 _WS_RE = re.compile(r"\s+")
 _PUNCT_RE = re.compile(r"[^\w\s]", re.UNICODE)
 
+# Enciclopédias secundárias não contam como fonte primária no modo estrito
+_NON_PRIMARY_DOMAINS: tuple[str, ...] = (
+    "wikipedia.org",
+    "fandom.com",
+    "britannica.com",
+)
+
+
+def _fetch_html_with_playwright(url: str, timeout_ms: int = 30000) -> tuple[int, str]:
+    """Fallback real via Chromium (Playwright) para fontes oficiais que bloqueiam bots HTTP (ex: ftc.gov 403)."""
+    from playwright.sync_api import sync_playwright  # type: ignore[import-not-found]
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        try:
+            page = browser.new_page(viewport={"width": 1920, "height": 1080})
+            resp = page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
+            status = resp.status if resp is not None else 0
+            html = page.content()
+            return status, html
+        finally:
+            browser.close()
+
 
 def normalize_for_quote_match(text: str) -> str:
     """Normaliza acentos, caixa, pontuação e espaços para conferir presença literal."""
@@ -102,7 +125,13 @@ class SourceVerifier:
                 )
         return True, title_str
 
-    def verify_claim(self, claim: Claim) -> Claim:
+    def verify_claim(
+        self,
+        claim: Claim,
+        *,
+        require_primary_source: bool = False,
+        use_playwright_fallback: bool = True,
+    ) -> Claim:
         """Verifica uma Claim real contra sua URL ou DOI e atualiza status_verificacao."""
         now_iso = datetime.now(timezone.utc).isoformat()
         claim.capturado_em = claim.capturado_em or now_iso
@@ -111,6 +140,14 @@ class SourceVerifier:
         if not url_ou_doi:
             claim.status_verificacao = "failed_fetch"
             claim.erro_verificacao = "URL ou DOI ausente na fonte da claim."
+            return claim
+
+        if require_primary_source and any(dom in url_ou_doi.lower() for dom in _NON_PRIMARY_DOMAINS):
+            claim.status_verificacao = "failed_fetch"
+            claim.erro_verificacao = (
+                f"Fonte secundária/enciclopédia ('{url_ou_doi}') rejeitada: "
+                "exige fonte primária (FTC, EC, SEC, tribunal, relatório oficial ou artigo)."
+            )
             return claim
 
         # 1. Caso seja DOI (ou contenha DOI): valida metadados no Crossref + tenta PDF aberto
@@ -146,6 +183,27 @@ class SourceVerifier:
             return claim
 
         if resp.status_code != 200:
+            # Fallback via Chromium real (Playwright) apenas para sites oficiais que bloqueiam bot HTTP (403)
+            if resp.status_code == 403 and use_playwright_fallback and self._http_client is None:
+                try:
+                    pw_status, pw_html = _fetch_html_with_playwright(url_ou_doi)
+                    claim.http_status = pw_status
+                    if pw_status == 200 and pw_html:
+                        extracted = trafilatura.extract(pw_html, include_comments=False, include_tables=True)
+                        extracted_text = extracted if extracted and len(extracted.strip()) > 20 else pw_html
+                        claim.metodo_verificacao = "playwright+trafilatura"
+                        if quote_exists_in_text(claim.trecho_literal, extracted_text):
+                            claim.status_verificacao = "verified"
+                            claim.erro_verificacao = None
+                            return claim
+                        claim.status_verificacao = "quote_not_found"
+                        claim.erro_verificacao = f"Trecho literal não encontrado na fonte '{url_ou_doi}' (Playwright)."
+                        return claim
+                except Exception as exc:
+                    claim.status_verificacao = "failed_fetch"
+                    claim.erro_verificacao = f"HTTP 403 e fallback Playwright falhou: {exc}"
+                    return claim
+
             claim.status_verificacao = "failed_fetch"
             claim.erro_verificacao = f"Fonte '{url_ou_doi}' retornou HTTP {resp.status_code} (esperado 200)."
             return claim
@@ -176,5 +234,18 @@ class SourceVerifier:
         claim.erro_verificacao = None
         return claim
 
-    def verify_all(self, claims: list[Claim]) -> list[Claim]:
-        return [self.verify_claim(c) for c in claims]
+    def verify_all(
+        self,
+        claims: list[Claim],
+        *,
+        require_primary_source: bool = False,
+        use_playwright_fallback: bool = True,
+    ) -> list[Claim]:
+        return [
+            self.verify_claim(
+                c,
+                require_primary_source=require_primary_source,
+                use_playwright_fallback=use_playwright_fallback,
+            )
+            for c in claims
+        ]

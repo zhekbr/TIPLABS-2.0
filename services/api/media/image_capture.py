@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 from typing import Callable, Optional
@@ -110,9 +111,10 @@ class ImageHunterClient:
 
     def search_wikimedia(self, beat_id: str, query_en: str, *, limit: int = 8, claim_id: Optional[str] = None) -> list[MediaCandidate]:
         q = quote_plus(query_en.strip())
+        fetch_limit = max(limit * 2, 16)
         url = (
             "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
-            f"&gsrsearch=filetype:bitmap+{q}&gsrnamespace=6&gsrlimit={limit}"
+            f"&gsrsearch={q}&gsrnamespace=6&gsrlimit={fetch_limit}"
             "&prop=imageinfo&iiprop=url|size|extmetadata&format=json"
         )
         resp = self._get(url)
@@ -126,6 +128,9 @@ class ImageHunterClient:
             if not infos:
                 continue
             info = infos[0]
+            img_url = str(info.get("url") or "")
+            if not img_url.lower().split("?")[0].endswith((".jpg", ".jpeg", ".png", ".webp")):
+                continue
             w = int(info.get("width") or 0)
             h = int(info.get("height") or 0)
             if w < self.min_width:
@@ -136,13 +141,12 @@ class ImageHunterClient:
             if lic is None:
                 continue  # Descarta candidato sem licença comercial clara
             artist = str((meta.get("Artist") or {}).get("value") or "Wikimedia Commons")
-            # Remove tags HTML simples do campo Artist
-            artist_clean = " ".join(artist.replace("<", " <").split())[:120]
+            artist_clean = " ".join(re.sub(r"<[^>]+>", " ", artist).split())[:120] or "Wikimedia Commons"
             out.append(
                 MediaCandidate(
-                    candidate_id=f"{beat_id}_wm_{idx}",
-                    rank=idx,
-                    url=str(info.get("url") or ""),
+                    candidate_id=f"{beat_id}_wm_{len(out) + 1}",
+                    rank=len(out) + 1,
+                    url=img_url,
                     local_path="",
                     credito=f"Wikimedia Commons ({raw_lic}) — {artist_clean}",
                     licenca=lic,
@@ -152,6 +156,8 @@ class ImageHunterClient:
                     reason=f"Wikimedia Commons {w}x{h} ({raw_lic})",
                 )
             )
+            if len(out) >= limit:
+                break
         return out
 
     def search_openverse(self, beat_id: str, query_en: str, *, limit: int = 8, claim_id: Optional[str] = None) -> list[MediaCandidate]:

@@ -130,6 +130,17 @@ def test_acceptance_2_source_verifier_rejects_404_and_missing_quote() -> None:
     verifier.verify_claim(claim_ok)
     assert claim_ok.status_verificacao == "verified"
 
+    # Caso D: Fonte secundária/Wikipedia rejeitada quando require_primary_source=True
+    claim_wiki = Claim(
+        claim_id="c_wiki",
+        afirmacao="Wiki claim",
+        fonte=Fonte(nome="Wikipedia", data="2026-01-01", url_ou_doi="https://en.wikipedia.org/wiki/EssilorLuxottica"),
+        trecho_literal="Ray-Ban",
+    )
+    verifier.verify_claim(claim_wiki, require_primary_source=True)
+    assert claim_wiki.status_verificacao == "failed_fetch"
+    assert "fonte primária" in (claim_wiki.erro_verificacao or "").lower()
+
     script = VideoScript(
         script_id="claim_check",
         title="Eyewear",
