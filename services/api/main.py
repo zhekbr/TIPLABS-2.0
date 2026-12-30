@@ -11,6 +11,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from services.api.config import load_local_env
+
+load_local_env()
+
 from services.api.agents.llm_client import (
     LLMClientError,
     StructuredLLMClient,

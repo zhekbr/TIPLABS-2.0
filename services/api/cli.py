@@ -12,6 +12,10 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from services.api.config import load_local_env
+
+load_local_env()
+
 from services.api.agents.llm_client import LLMClientError, UnifiedLLMClient
 from services.api.agents.orchestrator import ScriptOrchestrator
 

@@ -17,6 +17,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(REPO_ROOT))
 
+from services.api.config import load_local_env
+
+load_local_env()
+
 from services.api.agents.source_verifier import SourceVerifier
 from services.api.media.image_capture import ImageHunterClient
 from services.api.media.page_capture import PageCaptureService
