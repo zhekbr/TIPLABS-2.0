@@ -116,6 +116,7 @@ class HighlightBox(BaseModel):
     h: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     page: int = Field(default=1, ge=1)
     text: str = ""
+    anchor_word: Optional[str] = None
 
 
 class Claim(BaseModel):
@@ -188,6 +189,8 @@ class CollageProps(BaseModel):
     left_price: float = Field(..., gt=0.0)
     right_label: Optional[str] = None
     right_price: Optional[float] = Field(default=None, gt=0.0)
+    right_prop_url: Optional[str] = None
+    background_image_url: Optional[str] = None
     empty_right_slot: bool = False
     paper_theme: Literal["dark_grid", "dotted_paper"] = "dark_grid"
     unit_suffix: str = ""
@@ -225,6 +228,11 @@ class BeatVisualProps(BaseModel):
     collage: Optional[CollageProps] = None
     chart: Optional[ChartProps] = None
     document: Optional[DocumentIdentity] = None
+    background_image_url: Optional[str] = None
+    portrait_image_url: Optional[str] = None
+    brand_tags: list[str] = Field(default_factory=list)
+    map_route_labels: list[str] = Field(default_factory=list)
+    source_override: Optional[str] = None
 
 
 class BeatMedia(BaseModel):

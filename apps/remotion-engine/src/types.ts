@@ -60,6 +60,7 @@ export interface HighlightBox {
   h?: number | null;
   page?: number;
   text?: string;
+  anchor_word?: string | null;
 }
 
 export interface WordTimestamp {
@@ -100,6 +101,8 @@ export interface CollageProps {
   left_price: number;
   right_label?: string | null;
   right_price?: number | null;
+  right_prop_url?: string | null;
+  background_image_url?: string | null;
   empty_right_slot?: boolean;
   paper_theme?: "dark_grid" | "dotted_paper";
   unit_suffix?: string;
@@ -123,6 +126,11 @@ export interface BeatVisualProps {
   collage?: CollageProps | null;
   chart?: ChartProps | null;
   document?: DocumentIdentity | null;
+  background_image_url?: string | null;
+  portrait_image_url?: string | null;
+  brand_tags?: string[];
+  map_route_labels?: string[];
+  source_override?: string | null;
 }
 
 export interface BeatMedia {

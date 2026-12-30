@@ -1,16 +1,20 @@
-"""Render real do Piloto US — Indústria dos Óculos (Aprovado pelo usuário).
+"""Render real v2 do Piloto US — Indústria dos Óculos (7 beats, 60–70s, camadas fotográficas reais).
 
 Pipeline completo sem mocks:
-1. Carrega `pilots/eyewear_us/dossier_verified.json` (4/4 claims primárias verified).
-2. Monta os 5 beats aprovados (com ajuste final do usuário no b_001).
-3. Sintetiza voz US local (`kokoro:am_adam` ou `omnivoice:The Documentarian`, cadência +12%).
-4. Alinha palavra por palavra via `faster-whisper` ancorando nos tokens exatos do roteiro.
-5. Mixa trilha licenciada Mixkit (`assets/music/investigative_minimal.mp3`) com auto-ducking,
-   corte seco no Black Beat (800ms antes da pergunta central), SFX reais (`assets/sfx/`) e
-   normalização `-14 LUFS` medida via FFmpeg.
-6. Roda `validate_script(script, strict_render=True)` — aborta em qualquer erro.
-7. Copia assets reais para `apps/remotion-engine/public/pilot_eyewear_us/` e renderiza
-   MP4 1920x1080 30fps via `npx remotion render ElementarDocumentary`.
+1. Carrega `pilots/eyewear_us/dossier_verified.json` (6/6 claims primárias verified) e
+   `output/piloto_oculos_us/phase6_v2_assets_report.json` (fotos/recortes reais pontuados pelo OpenCLIP).
+2. Monta o Hook v2 de 7 beats (~63–68s, perguntas centrais ~56–58s dentro da faixa US 45–65s):
+   - b_001 (comentario): Colagem 2.5D sobre foto real de ótica + 2 props gigantes tight-cropped ($280 vs $19.95, 14x)
+   - b_002 (dado): Prédio Berlaymont (EC) + documento EC IP/18/1442 com zoom progressivo e highlights na palavra
+   - b_003 (autoridade): Retrato real de Margrethe Vestager (Wikimedia CC) + citação dos 4.000 ópticos
+   - b_004 (dado): Prédio real da FTC em Washington + mapa Europa -> EUA (cooperação EC/FTC)
+   - b_005 (mecanismo): Footage 1080p licenciado Pexels + etiquetas de marcas entrando na palavra falada
+   - b_006 (dado + black_beat_after): Gráfico 70%+ altura sobre foto real de ótica + duas fontes (Eyeglasses.com + Zenni)
+   - b_007 (transicao / pergunta central): Pergunta em tela cheia após Black Beat 800ms + margem segura
+3. Sintetiza voz US (`omnivoice:The Documentarian`, cadência +12%).
+4. Alinha palavra por palavra via `faster-whisper` ancorado nos tokens exatos do roteiro.
+5. Mixa trilha Mixkit #188 com auto-ducking, corte seco no Black Beat (800ms), SFX reais e -14 LUFS medido.
+6. Valida em `strict_render=True` (aborta em qualquer erro) e renderiza MP4 1920x1080 30fps via Remotion.
 """
 
 from __future__ import annotations
@@ -31,9 +35,10 @@ from services.api.config import load_local_env
 load_local_env()
 
 from services.api.audio.audio_mixer import AudioMixer, TimelineAudioManifest
-from services.api.audio.tts_service import LocalTTSProvider, TTSService
+from services.api.audio.tts_service import LocalTTSProvider
 from services.api.audio.whisperx_align import WhisperXAligner, align_script
 from tiplabs.schemas import (
+    Autoridade,
     Beat,
     BeatAudio,
     BeatMedia,
@@ -52,16 +57,20 @@ from tiplabs.schemas import (
 from tiplabs.validator import validate_script
 
 WORK_DIR = REPO_ROOT / "output" / "piloto_oculos_us"
-AUDIO_DIR = WORK_DIR / "audio"
+AUDIO_DIR = WORK_DIR / "audio_v2"
 REMOTION_DIR = REPO_ROOT / "apps" / "remotion-engine"
-REMOTION_PUBLIC_SUBDIR = "pilot_eyewear_us"
+REMOTION_PUBLIC_SUBDIR = "pilot_eyewear_us_v2"
 REMOTION_PUBLIC_DIR = REMOTION_DIR / "public" / REMOTION_PUBLIC_SUBDIR
 
 
-def _build_approved_script() -> VideoScript:
+def _build_v2_script() -> VideoScript:
     dossier = json.loads(
         (REPO_ROOT / "pilots" / "eyewear_us" / "dossier_verified.json").read_text(encoding="utf-8")
     )
+    v2_assets = json.loads(
+        (WORK_DIR / "phase6_v2_assets_report.json").read_text(encoding="utf-8")
+    )
+
     claims = [
         Claim(
             claim_id=c["claim_id"],
@@ -79,18 +88,25 @@ def _build_approved_script() -> VideoScript:
     ]
     claims_by_id = {c.claim_id: c for c in claims}
 
-    prop_path = str(REPO_ROOT / dossier["prop_cutout"]["output_path"])
-    ec_shot = str(REPO_ROOT / dossier["claims"][2]["screenshot_path"])
-    footage_mp4 = str(REPO_ROOT / dossier["footage_licensed_winner"]["local_mp4_path"])
-    eyeglasses_shot = str(REPO_ROOT / dossier["claims"][0]["screenshot_path"])
+    prop1_path = v2_assets["prop1_tight"]["path"]
+    prop2_path = v2_assets["prop2_tight"]["path"]
+    shop_bg = v2_assets["b001_shop_bg"]["winner"]["local_path"]
+    chart_bg = v2_assets["b006_chart_bg"]["winner"]["local_path"]
+    berlaymont_bg = v2_assets["berlaymont_bg"]["winner"]["local_path"]
+    vestager_info = v2_assets["vestager_photo"]["winner"]
+    ftc_info = v2_assets["ftc_building"]["winner"]
 
-    # Coordenadas normalizadas reais das linhas do comunicado EC IP/18/1442 em ec_2018_1920px.png (1920x1080)
+    ec_shot = str(REPO_ROOT / "output/piloto_oculos_us/screenshots/ec_2018_1920px.png")
+    footage_mp4 = str(REPO_ROOT / dossier["footage_licensed_winner"]["local_mp4_path"])
+    eyeglasses_shot = str(REPO_ROOT / "output/piloto_oculos_us/screenshots/price_eyeglasses_com_rayban_1920px.png")
+
+    # Coordenadas reais linha a linha em ec_2018_1920px.png ancoradas nas palavras faladas
     ec_highlight_boxes = [
-        HighlightBox(x=0.155, y=0.340, w=0.655, h=0.055),  # "Mergers: Commission clears merger between"
-        HighlightBox(x=0.155, y=0.400, w=0.305, h=0.055),  # "Essilor and Luxottica"
-        HighlightBox(x=0.330, y=0.562, w=0.505, h=0.028),  # "The European Commission has approved..."
-        HighlightBox(x=0.330, y=0.588, w=0.505, h=0.028),  # "and Luxottica, two leaders in the optical industry..."
-        HighlightBox(x=0.330, y=0.764, w=0.220, h=0.028),  # "merger go ahead unconditionally."
+        HighlightBox(x=0.155, y=0.340, w=0.655, h=0.055, anchor_word="filing"),
+        HighlightBox(x=0.155, y=0.400, w=0.305, h=0.055, anchor_word="Essilor"),
+        HighlightBox(x=0.330, y=0.562, w=0.505, h=0.028, anchor_word="cleared"),
+        HighlightBox(x=0.330, y=0.588, w=0.505, h=0.028, anchor_word="merger"),
+        HighlightBox(x=0.330, y=0.764, w=0.220, h=0.028, anchor_word="unconditionally"),
     ]
 
     beats = [
@@ -106,18 +122,22 @@ def _build_approved_script() -> VideoScript:
             fonte=claims_by_id["claim_price_luxury_us"].fonte,
             media=BeatMedia(
                 visual_type="colagem_2_5d",
-                origem_url=prop_path,
+                origem_url=prop1_path,
                 credito=dossier["prop_cutout"]["credito"],
                 licenca="licenciado",
                 claim_id="claim_price_luxury_us",
                 openclip_score=dossier["prop_cutout"]["openclip_score"],
                 visual_props=BeatVisualProps(
+                    background_image_url=shop_bg,
+                    source_override="Eyeglasses.com (Ray-Ban RX5154) & Zenni Optical (captured 2026-12-30)",
                     collage=CollageProps(
                         left_label="Ray-Ban Clubmaster (With Lenses)",
                         left_price=280.0,
                         right_label="Zenni (Base Frame)",
                         right_price=19.95,
-                    )
+                        right_prop_url=prop2_path,
+                        background_image_url=shop_bg,
+                    ),
                 ),
             ),
             audio=BeatAudio(
@@ -143,12 +163,13 @@ def _build_approved_script() -> VideoScript:
                 claim_id="claim_ec_merger_2018",
                 highlight_boxes=ec_highlight_boxes,
                 visual_props=BeatVisualProps(
+                    background_image_url=berlaymont_bg,
                     document=DocumentIdentity(
                         orgao="European Commission",
                         titulo="Mergers: Commission clears merger between Essilor and Luxottica (IP/18/1442)",
                         data="2018-03-01",
                         doi_ou_url=claims_by_id["claim_ec_merger_2018"].fonte.url_ou_doi,
-                    )
+                    ),
                 ),
             ),
             audio=BeatAudio(
@@ -157,6 +178,65 @@ def _build_approved_script() -> VideoScript:
         ),
         Beat(
             beat_id="b_003",
+            camada_narrativa="autoridade",
+            narration_text=(
+                "Competition Commissioner Margrethe Vestager stated that nearly four thousand European opticians "
+                "gave feedback in a market test — and because it did not support initial concerns, "
+                "regulators let the merger go ahead unconditionally."
+            ),
+            voice_direction="calm_explanatory",
+            claim_id="claim_ec_vestager_4000",
+            fonte=claims_by_id["claim_ec_vestager_4000"].fonte,
+            autoridade=Autoridade(
+                nome="Margrethe Vestager",
+                cargo_ou_instituicao="European Commissioner for Competition",
+            ),
+            media=BeatMedia(
+                visual_type="quote_card",
+                origem_url=vestager_info["local_path"],
+                credito=vestager_info["credito"],
+                licenca=vestager_info["licenca"],
+                claim_id="claim_ec_vestager_4000",
+                openclip_score=vestager_info["openclip_score"],
+                visual_props=BeatVisualProps(
+                    background_image_url=berlaymont_bg,
+                    portrait_image_url=vestager_info["local_path"],
+                    source_override="European Commission Press Release IP/18/1442 (2018-03-01)",
+                ),
+            ),
+            audio=BeatAudio(
+                sfx=[SfxEvent(file="pagina.wav", trigger_ms=0, volume=0.45, anchor_word="thousand")]
+            ),
+        ),
+        Beat(
+            beat_id="b_004",
+            camada_narrativa="dado",
+            narration_text=(
+                "Given the worldwide scope of both companies, the European Commission noted it cooperated closely "
+                "with other competition agencies — including, in particular, the U.S. Federal Trade Commission."
+            ),
+            voice_direction="tense",
+            claim_id="claim_ec_ftc_cooperation",
+            fonte=claims_by_id["claim_ec_ftc_cooperation"].fonte,
+            media=BeatMedia(
+                visual_type="map_flyto_3d",
+                origem_url=ftc_info["local_path"],
+                credito=ftc_info["credito"],
+                licenca=ftc_info["licenca"],
+                claim_id="claim_ec_ftc_cooperation",
+                openclip_score=ftc_info["openclip_score"],
+                visual_props=BeatVisualProps(
+                    background_image_url=ftc_info["local_path"],
+                    map_route_labels=["Brussels (EU Commission)", "Washington, D.C. (U.S. FTC)"],
+                    source_override="European Commission Press Release IP/18/1442 (2018-03-01)",
+                ),
+            ),
+            audio=BeatAudio(
+                sfx=[SfxEvent(file="passagem.wav", trigger_ms=0, volume=0.45, anchor_word="cooperated")]
+            ),
+        ),
+        Beat(
+            beat_id="b_005",
             camada_narrativa="mecanismo",
             narration_text=(
                 "According to that Commission filing, Luxottica controls Ray-Ban, Oakley, Persol, "
@@ -173,13 +253,16 @@ def _build_approved_script() -> VideoScript:
                 licenca="licenciado",
                 claim_id="claim_ec_portfolio_brands",
                 openclip_score=dossier["footage_licensed_winner"]["openclip_score"],
+                visual_props=BeatVisualProps(
+                    brand_tags=["Ray-Ban", "Oakley", "Persol", "Sunglass Hut", "Prada", "Versace", "Varilux"],
+                ),
             ),
             audio=BeatAudio(
-                sfx=[SfxEvent(file="passagem.wav", trigger_ms=0, volume=0.45, anchor_word="Ray-Ban")]
+                sfx=[SfxEvent(file="toque.wav", trigger_ms=0, volume=0.48, anchor_word="Ray-Ban")]
             ),
         ),
         Beat(
-            beat_id="b_004",
+            beat_id="b_006",
             camada_narrativa="dado",
             narration_text=(
                 "Put the two U.S. listings side by side: $280 for that Ray-Ban Clubmaster with lenses "
@@ -196,14 +279,16 @@ def _build_approved_script() -> VideoScript:
                 licenca="proprio",
                 claim_id="claim_price_zenni_us",
                 visual_props=BeatVisualProps(
+                    background_image_url=chart_bg,
+                    source_override="Eyeglasses.com (Ray-Ban RX5154) & Zenni Optical (captured 2026-12-30)",
                     chart=ChartProps(
-                        title="U.S. Listed Price Comparison — Base Frame vs With Lenses",
+                        title="U.S. Listed Price — Base Frame vs With Lenses",
                         unit_prefix="$",
                         data=[
                             ChartBarDatum(label="Zenni (Base Frame)", value=19.95, accent=False),
                             ChartBarDatum(label="Ray-Ban RX5154 (With Lenses)", value=280.0, accent=True),
                         ],
-                    )
+                    ),
                 ),
             ),
             audio=BeatAudio(
@@ -211,7 +296,7 @@ def _build_approved_script() -> VideoScript:
             ),
         ),
         Beat(
-            beat_id="b_005",
+            beat_id="b_007",
             camada_narrativa="transicao",
             narration_text=(
                 "How did one merger unite frames, lenses, and retail chains — "
@@ -228,6 +313,9 @@ def _build_approved_script() -> VideoScript:
                 credito="European Commission IP/18/1442",
                 licenca="dominio_publico",
                 claim_id="claim_ec_merger_2018",
+                visual_props=BeatVisualProps(
+                    background_image_url=shop_bg,
+                ),
             ),
             audio=BeatAudio(
                 sfx=[SfxEvent(file="impacto.wav", trigger_ms=0, volume=0.55)]
@@ -236,7 +324,7 @@ def _build_approved_script() -> VideoScript:
     ]
 
     return VideoScript(
-        script_id="pilot_eyewear_us_hook_final",
+        script_id="pilot_eyewear_us_hook_v2",
         title="Why Ray-Ban Clubmasters Cost $280 — The U.S. Eyewear Vertical Monopoly",
         perfil="US",
         concretude="fisico",
@@ -254,7 +342,6 @@ def _build_approved_script() -> VideoScript:
 
 
 def _populate_real_visual_events(script: VideoScript) -> None:
-    """Registra eventos visuais reais correspondentes às animações dos componentes Remotion (<= 3.5s)."""
     for ch in script.chapters:
         for beat in ch.beats:
             dur = beat.audio.duration_ms
@@ -268,34 +355,49 @@ def _populate_real_visual_events(script: VideoScript) -> None:
             beat.media.visual_events_ms = marks
 
 
+def _copy_if_local(raw: str | None, prefix: str, copied: dict[str, str]) -> str | None:
+    if not raw or raw.startswith(("http://", "https://", "static:")):
+        return raw
+    p = Path(raw)
+    if not p.exists():
+        return raw
+    key = str(p.resolve())
+    if key in copied:
+        return copied[key]
+    dst = REMOTION_PUBLIC_DIR / f"{prefix}_{p.name}"
+    shutil.copy2(p, dst)
+    static_ref = f"static:{REMOTION_PUBLIC_SUBDIR}/{dst.name}"
+    copied[key] = static_ref
+    return static_ref
+
+
 def _stage_assets_for_remotion(
     script: VideoScript,
     manifest: TimelineAudioManifest,
 ) -> tuple[dict, dict]:
-    """Copia master_audio.wav e assets de mídia para public/pilot_eyewear_us/ e reescreve caminhos como static:..."""
     if REMOTION_PUBLIC_DIR.exists():
         shutil.rmtree(REMOTION_PUBLIC_DIR)
     REMOTION_PUBLIC_DIR.mkdir(parents=True, exist_ok=True)
 
     remotion_script = script.model_copy(deep=True)
     remotion_manifest = manifest.model_copy(deep=True)
+    copied: dict[str, str] = {}
 
-    # Master audio
     master_src = Path(manifest.master_audio_path)
     master_dst = REMOTION_PUBLIC_DIR / master_src.name
     shutil.copy2(master_src, master_dst)
     remotion_manifest.master_audio_path = f"static:{REMOTION_PUBLIC_SUBDIR}/{master_dst.name}"
 
-    # Beat media assets
     for ch in remotion_script.chapters:
         for beat in ch.beats:
-            raw = beat.media.origem_url.strip()
-            if raw and not raw.startswith(("http://", "https://", "static:")):
-                p = Path(raw)
-                if p.exists():
-                    dst = REMOTION_PUBLIC_DIR / f"{beat.beat_id}_{p.name}"
-                    shutil.copy2(p, dst)
-                    beat.media.origem_url = f"static:{REMOTION_PUBLIC_SUBDIR}/{dst.name}"
+            beat.media.origem_url = _copy_if_local(beat.media.origem_url, beat.beat_id, copied) or ""
+            vp = beat.media.visual_props
+            if vp is not None:
+                vp.background_image_url = _copy_if_local(vp.background_image_url, f"{beat.beat_id}_bg", copied)
+                vp.portrait_image_url = _copy_if_local(vp.portrait_image_url, f"{beat.beat_id}_port", copied)
+                if vp.collage is not None:
+                    vp.collage.right_prop_url = _copy_if_local(vp.collage.right_prop_url, f"{beat.beat_id}_rprop", copied)
+                    vp.collage.background_image_url = _copy_if_local(vp.collage.background_image_url, f"{beat.beat_id}_cbg", copied)
 
     return remotion_script.model_dump(mode="json"), remotion_manifest.model_dump(mode="json")
 
@@ -303,15 +405,14 @@ def _stage_assets_for_remotion(
 def main() -> int:
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Garante riser.wav real a partir de subida.wav
     riser_path = REPO_ROOT / "assets" / "sfx" / "riser.wav"
     subida_path = REPO_ROOT / "assets" / "sfx" / "subida.wav"
     if not riser_path.exists() and subida_path.exists():
         shutil.copy2(subida_path, riser_path)
 
-    script = _build_approved_script()
+    script = _build_v2_script()
 
-    print("=== [1] Síntese de Voz US (LocalTTSProvider — OmniVoice The Documentarian, cadência +12%) ===")
+    print("=== [1] Síntese de Voz US (OmniVoice The Documentarian, cadência +12%) ===")
     os.environ.setdefault("TIPLABS1_VOZ_LOCAL_PATH", r"E:\fabrica-para-amigo")
     voice_id = os.getenv("PILOT_US_VOICE_ID", "omnivoice:The Documentarian")
     provider = LocalTTSProvider(
@@ -319,16 +420,18 @@ def main() -> int:
         default_voice_id=voice_id,
         default_language="en",
     )
-    tts = TTSService(provider)
     for beat in script.chapters[0].beats:
         out_wav = AUDIO_DIR / f"{beat.beat_id}.wav"
-        print(f"  Sintetizando {beat.beat_id} ({beat.voice_direction}) -> {voice_id}")
-        provider.synthesize(
-            text=beat.narration_text,
-            voice_direction=beat.voice_direction,
-            output_path=out_wav,
-            voice_id=voice_id,
-        )
+        if not out_wav.exists():
+            print(f"  Sintetizando {beat.beat_id} ({beat.camada_narrativa} / {beat.voice_direction}) -> {voice_id}")
+            provider.synthesize(
+                text=beat.narration_text,
+                voice_direction=beat.voice_direction,
+                output_path=out_wav,
+                voice_id=voice_id,
+            )
+        else:
+            print(f"  Reutilizando áudio já sintetizado: {out_wav.name}")
         beat.audio.audio_url = str(out_wav)
 
     print("\n=== [2] Alinhamento palavra por palavra (faster-whisper ancorado nos tokens) ===")
@@ -337,10 +440,9 @@ def main() -> int:
     _populate_real_visual_events(script)
     for beat in script.chapters[0].beats:
         tokens = [w.word for w in beat.audio.word_timestamps]
-        price_hits = [(w.word, w.start_ms) for w in beat.audio.word_timestamps if "$" in w.word or any(c.isdigit() for c in w.word)]
         print(
             f"  {beat.beat_id}: {beat.audio.duration_ms}ms | tokens={len(tokens)} | "
-            f"price/num_ms={price_hits} | sfx={[(s.file, s.trigger_ms) for s in beat.audio.sfx]}"
+            f"sfx={[(s.file, s.trigger_ms) for s in beat.audio.sfx]}"
         )
 
     print("\n=== [3] Mixagem 3 camadas + Auto-Ducking + Black Beat 800ms + -14 LUFS ===")
@@ -358,7 +460,6 @@ def main() -> int:
     print(f"  music_present:      {manifest.music_present}")
     print(f"  music_ducking_db:   {manifest.music_ducking_db}")
     print(f"  black_beat_windows: {manifest.black_beat_windows_ms}")
-    print(f"  warnings:           {manifest.warnings}")
 
     print("\n=== [4] Validação STRICT (validate_script strict_render=True) ===")
     val_res = validate_script(script, strict_render=True)
@@ -371,22 +472,17 @@ def main() -> int:
         print("ABORTADO: strict_render falhou!")
         return 1
 
-    print("\n=== [5] Staging de assets e Render MP4 1920x1080 (Remotion) ===")
+    print("\n=== [5] Staging de assets em camadas e Render MP4 v2 1920x1080 (Remotion) ===")
     script_json, manifest_json = _stage_assets_for_remotion(script, manifest)
     props_payload = {
         "script": script_json,
         "manifest": manifest_json,
         "showSubtitles": True,
     }
-    props_path = WORK_DIR / "remotion_props_eyewear_us.json"
+    props_path = WORK_DIR / "remotion_props_eyewear_us_v2.json"
     props_path.write_text(json.dumps(props_payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    # Salva script completo com timestamps para auditoria
-    (WORK_DIR / "script_eyewear_us_aligned.json").write_text(
-        script.model_dump_json(indent=2), encoding="utf-8"
-    )
-
-    out_mp4 = WORK_DIR / "hook_eyewear_us_1080p.mp4"
+    out_mp4 = WORK_DIR / "hook_eyewear_us_v2_1080p.mp4"
     npx_cmd = "npx.cmd" if os.name == "nt" else "npx"
     cmd = [
         npx_cmd,
@@ -406,7 +502,7 @@ def main() -> int:
         return 1
 
     size_mb = out_mp4.stat().st_size / (1024 * 1024)
-    print(f"\n=== RENDER CONCLUÍDO: {out_mp4} ({size_mb:.2f} MB) ===")
+    print(f"\n=== RENDER v2 CONCLUÍDO: {out_mp4} ({size_mb:.2f} MB) ===")
     return 0
 
 

@@ -101,7 +101,8 @@ export const ElementarDocumentary: React.FC<ElementarDocumentaryProps> = ({
           beat.media.visual_type !== "source_callout" &&
           beat.media.visual_type !== "pdf_academico" &&
           beat.media.visual_type !== "documento_destaque" &&
-          beat.media.visual_type !== "animated_chart";
+          beat.media.visual_type !== "animated_chart" &&
+          beat.media.visual_type !== "map_flyto_3d";
 
         return (
           <React.Fragment key={entry.beat_id}>

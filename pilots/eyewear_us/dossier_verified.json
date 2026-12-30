@@ -78,10 +78,46 @@
       "erro_verificacao": null,
       "http_status": 200,
       "screenshot_path": "output/piloto_oculos_us/screenshots/ec_2018_1920px.png"
+    },
+    {
+      "claim_id": "claim_ec_vestager_4000",
+      "afirmacao": "European Commissioner for Competition Margrethe Vestager stated that nearly 4,000 opticians gave feedback in a European market test and the merger was allowed to go ahead unconditionally.",
+      "valor": 4000.0,
+      "unidade_moeda": "opticians",
+      "fonte": {
+        "nome": "European Commission — Press Release IP/18/1442 (Case M.8394)",
+        "data": "2018-03-01",
+        "url_ou_doi": "https://ec.europa.eu/commission/presscorner/detail/en/ip_18_1442"
+      },
+      "trecho_literal": "We've received feedback from nearly 4,000 opticians in a market test in Europe that Essilor and Luxottica would not gain market power to harm competition. As the result of the market test did not support our initial concerns we can let this merger go ahead unconditionally.",
+      "capturado_em": "2026-12-30T11:48:24.273730+00:00",
+      "status_verificacao": "verified",
+      "metodo_verificacao": "playwright_store_capture",
+      "erro_verificacao": null,
+      "http_status": 200,
+      "screenshot_path": "output/piloto_oculos_us/screenshots/ec_2018_1920px.png"
+    },
+    {
+      "claim_id": "claim_ec_ftc_cooperation",
+      "afirmacao": "Given the worldwide scope of Essilor and Luxottica, the European Commission cooperated closely with other competition agencies including in particular the U.S. Federal Trade Commission.",
+      "valor": null,
+      "unidade_moeda": "",
+      "fonte": {
+        "nome": "European Commission — Press Release IP/18/1442 (Case M.8394)",
+        "data": "2018-03-01",
+        "url_ou_doi": "https://ec.europa.eu/commission/presscorner/detail/en/ip_18_1442"
+      },
+      "trecho_literal": "Given the worldwide scope of the companies' activities, the Commission cooperated closely with other competition agencies, including in particular the US Federal Trade Commission",
+      "capturado_em": "2026-12-30T11:48:24.273730+00:00",
+      "status_verificacao": "verified",
+      "metodo_verificacao": "playwright_store_capture",
+      "erro_verificacao": null,
+      "http_status": 200,
+      "screenshot_path": "output/piloto_oculos_us/screenshots/ec_2018_1920px.png"
     }
   ],
-  "verified_count": 4,
-  "total_claims": 4,
+  "verified_count": 6,
+  "total_claims": 6,
   "price_comparison_math": {
     "luxury_store": "Eyeglasses.com (U.S.)",
     "luxury_model": "Ray-Ban RX5154 Clubmaster",

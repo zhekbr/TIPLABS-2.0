@@ -6,6 +6,10 @@ export interface PdfAcademicoProps {
   beat: Beat;
 }
 
+function resolveSrc(raw: string): string {
+  return raw.startsWith("static:") ? staticFile(raw.slice("static:".length)) : raw;
+}
+
 function normalizeBox(box: HighlightBox): { x: number; y: number; w: number; h: number } {
   if (
     box.x !== undefined &&
@@ -29,93 +33,68 @@ function normalizeBox(box: HighlightBox): { x: number; y: number; w: number; h: 
   };
 }
 
+function findAnchorFrame(beat: Beat, anchorWord: string | null | undefined, fallbackFrame: number, fps: number): number {
+  if (!anchorWord) return fallbackFrame;
+  const target = anchorWord.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const words = beat.audio.word_timestamps ?? [];
+  for (const w of words) {
+    const clean = w.word.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (clean === target || (target.length >= 4 && clean.includes(target))) {
+      return Math.max(0, Math.round((w.start_ms / 1000) * fps));
+    }
+  }
+  return fallbackFrame;
+}
+
 export const PdfAcademico: React.FC<PdfAcademicoProps> = ({ beat }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
-  const hasImage = Boolean(beat.media.origem_url && beat.media.visual_type !== "documento_destaque");
+  const rawImg = beat.media.origem_url || "";
+  const resolvedImgSrc = rawImg ? resolveSrc(rawImg) : "";
+  const bgRaw = beat.media.visual_props?.background_image_url || "";
+  const bgSrc = bgRaw ? resolveSrc(bgRaw) : "";
 
-  // Movimento lento de câmera e perspectiva 3D leve
-  const panY = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, -28], {
+  const isLandscapeScreenshot = /1920px|screenshot/i.test(rawImg);
+  const docW = isLandscapeScreenshot ? 1560 : 1120;
+  const docH = isLandscapeScreenshot ? 878 : 1580;
+
+  // Prédio real abre o beat (0 -> 0.9s), documento entra em colagem e faz zoom progressivo no parágrafo falado
+  const bgScale = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.02, 1.12], {
     extrapolateRight: "clamp",
   });
-  const scale = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.02, 1.09], {
-    extrapolateRight: "clamp",
+  const docEnterFrame = bgSrc ? Math.round(fps * 0.75) : 0;
+  const docEnter = spring({
+    frame: Math.max(0, frame - docEnterFrame),
+    fps,
+    config: { damping: 16, stiffness: 120, mass: 0.8 },
   });
 
-  if (!hasImage) {
-    // Fallback limpo: documento_destaque (capa + citação + DOI)
-    const cardIn = spring({ frame, fps, config: { damping: 18, stiffness: 120 } });
-    return (
-      <AbsoluteFill
-        style={{
-          backgroundColor: "#111318",
-          justifyContent: "center",
-          alignItems: "center",
-          fontFamily: "'Georgia', serif",
-        }}
-      >
-        <div
-          style={{
-            width: 1180,
-            padding: "56px 64px",
-            backgroundColor: "#F7F4EC",
-            borderRadius: 10,
-            boxShadow: "0 30px 70px rgba(0,0,0,0.65)",
-            transform: `scale(${interpolate(cardIn, [0, 1], [0.94, 1])})`,
-          }}
-        >
-          <div
-            style={{
-              fontFamily: "'Inter', sans-serif",
-              fontSize: 16,
-              letterSpacing: "0.14em",
-              color: "#B71C1C",
-              fontWeight: 700,
-              marginBottom: 18,
-            }}
-          >
-            DOCUMENTO DE REFERÊNCIA
-          </div>
-          <div style={{ fontSize: 38, fontWeight: 700, color: "#151515", marginBottom: 28 }}>
-            {beat.fonte?.nome || beat.media.credito || "Relatório Documental"}
-          </div>
-          <div
-            style={{
-              fontSize: 30,
-              lineHeight: 1.45,
-              color: "#222",
-              backgroundColor: "rgba(255, 224, 102, 0.72)",
-              padding: "14px 18px",
-              borderRadius: 4,
-            }}
-          >
-            “{beat.narration_text}”
-          </div>
-          <div
-            style={{
-              marginTop: 32,
-              fontFamily: "'Inter', sans-serif",
-              fontSize: 18,
-              color: "#555",
-            }}
-          >
-            DOI / FONTE: {beat.fonte?.url_ou_doi || beat.media.origem_url || "—"}
-          </div>
-        </div>
-      </AbsoluteFill>
-    );
-  }
+  // Zoom progressivo até o parágrafo falado (1.0 -> 1.36) com pan suave
+  const zoomStart = docEnterFrame + Math.round(fps * 1.2);
+  const camScale = interpolate(
+    frame,
+    [zoomStart, Math.max(zoomStart + 1, durationInFrames)],
+    [0.98, 1.36],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
+  );
+  const camPanY = interpolate(
+    frame,
+    [zoomStart, Math.max(zoomStart + 1, durationInFrames)],
+    [12, -135],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
+  );
+  const camPanX = interpolate(
+    frame,
+    [zoomStart, Math.max(zoomStart + 1, durationInFrames)],
+    [0, -70],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
+  );
 
   const boxes = beat.media.highlight_boxes ?? [];
-
-  const rawImg = beat.media.origem_url || "";
-  const resolvedImgSrc = rawImg.startsWith("static:")
-    ? staticFile(rawImg.slice("static:".length))
-    : rawImg;
-  const isLandscapeScreenshot = /1920px|screenshot/i.test(rawImg);
-  const docW = isLandscapeScreenshot ? 1620 : 1120;
-  const docH = isLandscapeScreenshot ? 912 : 1580;
+  const sourceLabel =
+    beat.media.visual_props?.source_override ||
+    (beat.fonte ? `${beat.fonte.nome} (${beat.fonte.data})` : beat.media.credito || "");
 
   return (
     <AbsoluteFill
@@ -124,17 +103,52 @@ export const PdfAcademico: React.FC<PdfAcademicoProps> = ({ beat }) => {
         justifyContent: "center",
         alignItems: "center",
         overflow: "hidden",
+        fontFamily: "'Inter', 'Helvetica Neue', Arial, sans-serif",
       }}
     >
+      {/* Camada 1: Prédio real da Comissão Europeia (Berlaymont) abrindo o beat */}
+      {bgSrc ? (
+        <AbsoluteFill style={{ overflow: "hidden" }}>
+          <Img
+            src={bgSrc}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              transform: `scale(${bgScale})`,
+              filter: `blur(${interpolate(docEnter, [0, 1], [0, 5])}px) brightness(${interpolate(
+                docEnter,
+                [0, 1],
+                [0.92, 0.45],
+              )})`,
+            }}
+          />
+          <AbsoluteFill
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(8,10,16,0.45) 0%, rgba(8,10,16,0.18) 50%, rgba(8,10,16,0.75) 100%)",
+            }}
+          />
+        </AbsoluteFill>
+      ) : null}
+
+      {/* Camada 2: Documento oficial em colagem 3D com zoom progressivo */}
       <div
         style={{
           position: "relative",
           width: docW,
           height: docH,
-          transform: `perspective(1400px) rotateX(${isLandscapeScreenshot ? 6 : 9}deg) translateY(${panY}px) scale(${scale})`,
+          opacity: docEnter,
+          transform: `perspective(1500px) rotateX(${interpolate(
+            docEnter,
+            [0, 1],
+            [14, 5],
+          )}deg) translateY(${interpolate(docEnter, [0, 1], [120, 0]) + camPanY}px) translateX(${camPanX}px) scale(${camScale})`,
           transformOrigin: "center center",
-          boxShadow: "0 36px 90px rgba(0,0,0,0.75)",
+          boxShadow: "0 40px 100px rgba(0,0,0,0.82)",
           backgroundColor: "#FFFFFF",
+          borderRadius: 6,
+          overflow: "hidden",
         }}
       >
         <Img
@@ -147,14 +161,15 @@ export const PdfAcademico: React.FC<PdfAcademicoProps> = ({ beat }) => {
           }}
         />
 
-        {/* Marca-texto amarelo/laranja animado linha por linha */}
+        {/* Marca-texto amarelo/laranja animado linha por linha sincronizado com a palavra falada */}
         {boxes.map((rawBox, idx) => {
           const box = normalizeBox(rawBox);
-          const startFrame = 10 + idx * 14;
+          const fallbackFrame = docEnterFrame + Math.round(fps * (1.0 + idx * 1.4));
+          const startFrame = findAnchorFrame(beat, rawBox.anchor_word, fallbackFrame, fps);
           const fillProgress = spring({
             frame: Math.max(0, frame - startFrame),
             fps,
-            config: { damping: 20, stiffness: 140 },
+            config: { damping: 20, stiffness: 130 },
           });
 
           return (
@@ -165,8 +180,8 @@ export const PdfAcademico: React.FC<PdfAcademicoProps> = ({ beat }) => {
                 left: `${box.x * 100}%`,
                 top: `${box.y * 100}%`,
                 width: `${box.w * 100 * fillProgress}%`,
-                height: `${Math.max(box.h * 100, 1.8)}%`,
-                background: "linear-gradient(90deg, #FFE066 0%, #FFB74D 100%)",
+                height: `${box.h * 100}%`,
+                background: "linear-gradient(90deg, rgba(255,213,79,0.90), rgba(255,152,0,0.85))",
                 mixBlendMode: "multiply",
                 borderRadius: 3,
               }}
@@ -175,14 +190,27 @@ export const PdfAcademico: React.FC<PdfAcademicoProps> = ({ beat }) => {
         })}
       </div>
 
-      {/* Vinheta suave nas bordas simulando tilt-shift */}
-      <AbsoluteFill
-        style={{
-          pointerEvents: "none",
-          background:
-            "radial-gradient(ellipse at center, rgba(0,0,0,0) 56%, rgba(10,12,16,0.72) 100%)",
-        }}
-      />
+      {/* Selo de fonte em margem segura superior-esquerda */}
+      {sourceLabel ? (
+        <div
+          style={{
+            position: "absolute",
+            top: 32,
+            left: 48,
+            maxWidth: 1200,
+            padding: "8px 16px",
+            borderRadius: 6,
+            backgroundColor: "rgba(10, 12, 18, 0.78)",
+            color: "rgba(255,255,255,0.86)",
+            fontSize: 16,
+            fontWeight: 600,
+            letterSpacing: "0.05em",
+            textTransform: "uppercase",
+          }}
+        >
+          SOURCE: {sourceLabel}
+        </div>
+      ) : null}
     </AbsoluteFill>
   );
 };

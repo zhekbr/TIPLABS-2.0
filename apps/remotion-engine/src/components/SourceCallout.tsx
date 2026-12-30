@@ -1,5 +1,5 @@
 import React from "react";
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import type { Beat } from "../types";
 
 export interface SourceCalloutProps {
@@ -68,6 +68,12 @@ export const SourceCallout: React.FC<SourceCalloutProps> = ({ beat, highlightNum
       fps,
       config: { damping: 18, stiffness: 130 },
     });
+    const bgRaw = beat.media.visual_props?.background_image_url || "";
+    const bgSrc = bgRaw
+      ? bgRaw.startsWith("static:")
+        ? staticFile(bgRaw.slice("static:".length))
+        : bgRaw
+      : "";
     return (
       <div
         style={{
@@ -78,14 +84,30 @@ export const SourceCallout: React.FC<SourceCalloutProps> = ({ beat, highlightNum
           justifyContent: "center",
           alignItems: "center",
           padding: "0 140px",
-          background: "radial-gradient(circle at 50% 45%, rgba(28,32,44,0.92) 0%, rgba(10,12,18,0.98) 100%)",
+          background: "radial-gradient(circle at 50% 45%, rgba(28,32,44,0.88) 0%, rgba(10,12,18,0.96) 100%)",
           fontFamily: "'Inter', 'Helvetica Neue', Arial, sans-serif",
-          opacity: centralSpring,
-          transform: `scale(${interpolate(centralSpring, [0, 1], [0.95, 1.02])})`,
+          overflow: "hidden",
         }}
       >
+        {bgSrc ? (
+          <Img
+            src={bgSrc}
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              opacity: 0.22,
+              filter: "blur(8px) saturate(0.7)",
+              transform: `scale(${interpolate(centralSpring, [0, 1], [1.02, 1.08])})`,
+            }}
+          />
+        ) : null}
+
         <div
           style={{
+            position: "relative",
             maxWidth: 1440,
             textAlign: "center",
             color: "#FFFFFF",
@@ -93,6 +115,8 @@ export const SourceCallout: React.FC<SourceCalloutProps> = ({ beat, highlightNum
             lineHeight: 1.24,
             fontWeight: 800,
             letterSpacing: "-0.02em",
+            opacity: centralSpring,
+            transform: `scale(${interpolate(centralSpring, [0, 1], [0.95, 1.02])})`,
           }}
         >
           <span>{before}</span>
@@ -106,6 +130,7 @@ export const SourceCallout: React.FC<SourceCalloutProps> = ({ beat, highlightNum
 
         <div
           style={{
+            position: "relative",
             height: 7,
             width: `${Math.round(lineSpring * 460)}px`,
             backgroundColor: "#E53935",
@@ -118,12 +143,16 @@ export const SourceCallout: React.FC<SourceCalloutProps> = ({ beat, highlightNum
           <div
             style={{
               position: "absolute",
-              left: 64,
-              bottom: 56,
+              top: 32,
+              left: 48,
+              maxWidth: 1200,
+              padding: "8px 16px",
+              borderRadius: 6,
+              backgroundColor: "rgba(10, 12, 18, 0.72)",
               fontSize: 16,
               letterSpacing: "0.06em",
               textTransform: "uppercase",
-              color: "rgba(255, 255, 255, 0.52)",
+              color: "rgba(255, 255, 255, 0.72)",
               fontWeight: 600,
             }}
           >
