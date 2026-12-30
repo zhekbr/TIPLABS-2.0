@@ -66,7 +66,7 @@ export const AnimatedChart: React.FC<AnimatedChartProps> = ({ beat, currencySymb
         overflow: "hidden",
       }}
     >
-      {/* Camada 1: Foto real desfocada de loja/caixa ótico com parallax */}
+      {/* Camada 1: Foto real desfocada de loja/caixa ótico claramente visível com parallax */}
       {bgSrc ? (
         <AbsoluteFill style={{ overflow: "hidden" }}>
           <Img
@@ -75,14 +75,14 @@ export const AnimatedChart: React.FC<AnimatedChartProps> = ({ beat, currencySymb
               width: "100%",
               height: "100%",
               objectFit: "cover",
-              filter: "blur(9px) brightness(0.32) saturate(0.8)",
+              filter: "blur(5px) brightness(0.62) saturate(0.95)",
               transform: `scale(${bgScale})`,
             }}
           />
           <AbsoluteFill
             style={{
               background:
-                "linear-gradient(180deg, rgba(10,12,18,0.82) 0%, rgba(10,12,18,0.68) 55%, rgba(10,12,18,0.90) 100%)",
+                "linear-gradient(180deg, rgba(10,14,22,0.58) 0%, rgba(10,14,22,0.44) 52%, rgba(10,14,22,0.72) 100%)",
             }}
           />
         </AbsoluteFill>

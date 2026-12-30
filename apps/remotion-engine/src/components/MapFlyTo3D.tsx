@@ -14,30 +14,35 @@ export const MapFlyTo3D: React.FC<MapFlyTo3DProps> = ({ beat }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
-  const bgRaw = beat.media.visual_props?.background_image_url || beat.media.origem_url || "";
-  const bgSrc = bgRaw && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(bgRaw) ? resolveSrc(bgRaw) : "";
-  const labels = beat.media.visual_props?.map_route_labels ?? ["Brussels (EU)", "Washington, D.C. (FTC)"];
-  const fromLabel = labels[0] || "Brussels (EU)";
-  const toLabel = labels[1] || "Washington, D.C. (FTC)";
+  const ftcRaw = beat.media.visual_props?.background_image_url || beat.media.origem_url || "";
+  const ftcSrc = ftcRaw && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(ftcRaw) ? resolveSrc(ftcRaw) : "";
+  const euRaw = beat.media.visual_props?.portrait_image_url || "";
+  const euSrc = euRaw && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(euRaw) ? resolveSrc(euRaw) : "";
 
-  const bgScale = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.02, 1.12], {
+  const labels = beat.media.visual_props?.map_route_labels ?? [
+    "Brussels — European Commission",
+    "Washington, D.C. — U.S. FTC",
+  ];
+  const fromLabel = labels[0] || "Brussels — European Commission";
+  const toLabel = labels[1] || "Washington, D.C. — U.S. FTC";
+
+  const bgScale = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.03, 1.11], {
     extrapolateRight: "clamp",
   });
-  const cardEnter = spring({
-    frame: Math.max(0, frame - Math.round(fps * 0.5)),
-    fps,
-    config: { damping: 16, stiffness: 120 },
+  const fgScale = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.04], {
+    extrapolateRight: "clamp",
   });
-  const arcProgress = interpolate(
-    frame,
-    [Math.round(fps * 0.9), Math.round(fps * 3.4)],
-    [0, 1],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
-  );
-  const destPop = spring({
-    frame: Math.max(0, frame - Math.round(fps * 3.1)),
+
+  const leftEnter = spring({ frame, fps, config: { damping: 15, stiffness: 125 } });
+  const arrowEnter = spring({
+    frame: Math.max(0, frame - Math.round(fps * 1.1)),
     fps,
-    config: { damping: 13, stiffness: 170 },
+    config: { damping: 14, stiffness: 150 },
+  });
+  const rightEnter = spring({
+    frame: Math.max(0, frame - Math.round(fps * 1.8)),
+    fps,
+    config: { damping: 15, stiffness: 125 },
   });
 
   const source =
@@ -49,116 +54,174 @@ export const MapFlyTo3D: React.FC<MapFlyTo3DProps> = ({ beat }) => {
       style={{
         backgroundColor: "#0B1018",
         overflow: "hidden",
+        justifyContent: "center",
+        alignItems: "center",
         fontFamily: "'Inter', 'Helvetica Neue', Arial, sans-serif",
       }}
     >
-      {/* Camada 1: Prédio real da FTC em Washington, D.C. (Wikimedia CC/PD) */}
-      {bgSrc ? (
+      {/* Fundo fotográfico real (prédio da FTC desfocado com parallax) */}
+      {ftcSrc ? (
         <AbsoluteFill style={{ overflow: "hidden" }}>
           <Img
-            src={bgSrc}
+            src={ftcSrc}
             style={{
               width: "100%",
               height: "100%",
               objectFit: "cover",
               transform: `scale(${bgScale})`,
-              filter: "brightness(0.58) contrast(1.06)",
+              filter: "blur(6px) brightness(0.45) contrast(1.06)",
             }}
           />
           <AbsoluteFill
             style={{
               background:
-                "linear-gradient(180deg, rgba(8,12,20,0.55) 0%, rgba(8,12,20,0.35) 50%, rgba(8,12,20,0.86) 100%)",
+                "linear-gradient(180deg, rgba(8,12,20,0.62) 0%, rgba(8,12,20,0.42) 50%, rgba(8,12,20,0.82) 100%)",
             }}
           />
         </AbsoluteFill>
       ) : null}
 
-      {/* Camada 2: Mapa esquemático Europa -> EUA em colagem translúcida */}
+      {/* Dois cartões reais de cidade sobre os prédios oficiais (sem mapa poligonal fake) */}
       <div
         style={{
-          position: "absolute",
-          inset: 0,
+          position: "relative",
           display: "flex",
-          justifyContent: "center",
           alignItems: "center",
-          marginTop: -24,
+          justifyContent: "center",
+          gap: 44,
+          width: "92%",
+          maxWidth: 1720,
+          transform: `scale(${fgScale})`,
+          marginTop: -18,
         }}
       >
+        {/* Cartão 1: Bruxelas — Prédio Berlaymont (Comissão Europeia) */}
         <div
           style={{
-            width: 1480,
-            padding: "42px 54px",
-            borderRadius: 20,
-            backgroundColor: "rgba(11, 16, 26, 0.78)",
-            border: "2px solid rgba(255,255,255,0.20)",
-            boxShadow: "0 34px 80px rgba(0,0,0,0.72)",
-            opacity: cardEnter,
-            transform: `translateY(${interpolate(cardEnter, [0, 1], [40, 0])}px)`,
+            flex: 1,
+            borderRadius: 18,
+            overflow: "hidden",
+            backgroundColor: "rgba(14, 18, 28, 0.92)",
+            border: "2px solid rgba(255,255,255,0.22)",
+            boxShadow: "0 30px 70px rgba(0,0,0,0.72)",
+            opacity: leftEnter,
+            transform: `translateY(${interpolate(leftEnter, [0, 1], [44, 0])}px) rotate(-1deg)`,
+          }}
+        >
+          <div style={{ position: "relative", height: 420, overflow: "hidden" }}>
+            {euSrc ? (
+              <Img
+                src={euSrc}
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              />
+            ) : null}
+            <div
+              style={{
+                position: "absolute",
+                top: 18,
+                left: 18,
+                padding: "8px 18px",
+                borderRadius: 8,
+                backgroundColor: "rgba(29, 78, 216, 0.92)",
+                color: "#FFFFFF",
+                fontSize: 18,
+                fontWeight: 800,
+                letterSpacing: "0.08em",
+              }}
+            >
+              BRUSSELS · EU
+            </div>
+          </div>
+          <div style={{ padding: "24px 28px" }}>
+            <div style={{ color: "#FFFFFF", fontSize: 32, fontWeight: 900 }}>{fromLabel}</div>
+            <div style={{ color: "rgba(255,255,255,0.68)", fontSize: 19, marginTop: 6 }}>
+              Berlaymont HQ · Case M.8394 (2018)
+            </div>
+          </div>
+        </div>
+
+        {/* Conector editorial de cooperação */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 12,
+            flexShrink: 0,
+            opacity: arrowEnter,
+            transform: `scale(${interpolate(arrowEnter, [0, 1], [0.7, 1])})`,
           }}
         >
           <div
             style={{
-              fontSize: 20,
+              padding: "10px 20px",
+              borderRadius: 999,
+              backgroundColor: "rgba(229, 57, 53, 0.92)",
+              color: "#FFFFFF",
+              fontSize: 16,
               fontWeight: 800,
-              letterSpacing: "0.14em",
-              color: "#FF5252",
+              letterSpacing: "0.1em",
               textTransform: "uppercase",
-              marginBottom: 14,
             }}
           >
-            CROSS-BORDER ANTITRUST COOPERATION
+            COOPERATION
           </div>
-
-          <svg width="1370" height="360" viewBox="0 0 1370 360">
-            {/* Grade cartográfica sutil */}
-            {[60, 140, 220, 300].map((y) => (
-              <line key={y} x1={20} y1={y} x2={1350} y2={y} stroke="rgba(255,255,255,0.08)" strokeWidth={1.5} />
-            ))}
-            {[200, 450, 700, 950, 1200].map((x) => (
-              <line key={x} x1={x} y1={20} x2={x} y2={340} stroke="rgba(255,255,255,0.08)" strokeWidth={1.5} />
-            ))}
-
-            {/* Silhuetas simplificadas EUA (esquerda) e Europa (direita) */}
-            <path
-              d="M 110 140 L 290 120 L 380 170 L 360 250 L 240 275 L 130 235 Z"
-              fill="rgba(59,130,246,0.22)"
-              stroke="rgba(147,197,253,0.55)"
-              strokeWidth={2}
-            />
-            <path
-              d="M 960 115 L 1160 100 L 1250 170 L 1190 255 L 1010 245 L 950 185 Z"
-              fill="rgba(59,130,246,0.22)"
-              stroke="rgba(147,197,253,0.55)"
-              strokeWidth={2}
-            />
-
-            {/* Arco animado Bruxelas -> Washington D.C. */}
-            <path
-              d="M 1050 175 Q 680 18 310 195"
+          <svg width="110" height="44" viewBox="0 0 110 44">
+            <line x1="8" y1="22" x2="94" y2="22" stroke="#FF5252" strokeWidth="6" strokeLinecap="round" />
+            <polyline
+              points="78,10 96,22 78,34"
               fill="none"
-              stroke="#E53935"
-              strokeWidth={6}
-              strokeDasharray="860"
-              strokeDashoffset={Math.round(860 * (1 - arcProgress))}
+              stroke="#FF5252"
+              strokeWidth="6"
               strokeLinecap="round"
+              strokeLinejoin="round"
             />
-
-            {/* Ponto Bruxelas (Origem) */}
-            <circle cx={1050} cy={175} r={14} fill="#FFD54F" stroke="#FFFFFF" strokeWidth={4} />
-            <text x={1050} y={295} textAnchor="middle" fill="#FFFFFF" fontSize={30} fontWeight={800}>
-              {fromLabel}
-            </text>
-
-            {/* Ponto Washington D.C. (Destino FTC) */}
-            <g opacity={destPop}>
-              <circle cx={310} cy={195} r={16} fill="#E53935" stroke="#FFFFFF" strokeWidth={4} />
-              <circle cx={310} cy={195} r={30} fill="none" stroke="rgba(229,57,53,0.65)" strokeWidth={3} />
-              <text x={310} y={295} textAnchor="middle" fill="#FFFFFF" fontSize={30} fontWeight={800}>
-                {toLabel}
-              </text>
-            </g>
           </svg>
+        </div>
+
+        {/* Cartão 2: Washington, D.C. — Prédio da FTC */}
+        <div
+          style={{
+            flex: 1,
+            borderRadius: 18,
+            overflow: "hidden",
+            backgroundColor: "rgba(14, 18, 28, 0.92)",
+            border: "2px solid rgba(229,57,53,0.65)",
+            boxShadow: "0 30px 70px rgba(0,0,0,0.72)",
+            opacity: rightEnter,
+            transform: `translateY(${interpolate(rightEnter, [0, 1], [44, 0])}px) rotate(1deg)`,
+          }}
+        >
+          <div style={{ position: "relative", height: 420, overflow: "hidden" }}>
+            {ftcSrc ? (
+              <Img
+                src={ftcSrc}
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              />
+            ) : null}
+            <div
+              style={{
+                position: "absolute",
+                top: 18,
+                left: 18,
+                padding: "8px 18px",
+                borderRadius: 8,
+                backgroundColor: "rgba(229, 57, 53, 0.94)",
+                color: "#FFFFFF",
+                fontSize: 18,
+                fontWeight: 800,
+                letterSpacing: "0.08em",
+              }}
+            >
+              WASHINGTON, D.C. · USA
+            </div>
+          </div>
+          <div style={{ padding: "24px 28px" }}>
+            <div style={{ color: "#FFFFFF", fontSize: 32, fontWeight: 900 }}>{toLabel}</div>
+            <div style={{ color: "rgba(255,255,255,0.68)", fontSize: 19, marginTop: 6 }}>
+              Federal Trade Commission HQ
+            </div>
+          </div>
         </div>
       </div>
 
@@ -169,7 +232,7 @@ export const MapFlyTo3D: React.FC<MapFlyTo3DProps> = ({ beat }) => {
             position: "absolute",
             top: 32,
             left: 48,
-            maxWidth: 1180,
+            maxWidth: 1120,
             padding: "8px 16px",
             borderRadius: 6,
             backgroundColor: "rgba(10, 12, 18, 0.80)",

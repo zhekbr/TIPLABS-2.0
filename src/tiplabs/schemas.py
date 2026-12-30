@@ -233,6 +233,7 @@ class BeatVisualProps(BaseModel):
     brand_tags: list[str] = Field(default_factory=list)
     map_route_labels: list[str] = Field(default_factory=list)
     source_override: Optional[str] = None
+    literal_quote: Optional[str] = None
 
 
 class BeatMedia(BaseModel):

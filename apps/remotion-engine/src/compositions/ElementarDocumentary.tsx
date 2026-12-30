@@ -85,13 +85,24 @@ export const ElementarDocumentary: React.FC<ElementarDocumentaryProps> = ({
       {/* Trilha master já mixada e normalizada em -14 LUFS */}
       {resolvedAudioSrc ? <Audio src={resolvedAudioSrc} /> : null}
 
-      {manifest.beats.map((entry) => {
+      {manifest.beats.map((entry, idx) => {
         const found = beatMap.get(entry.beat_id);
         if (!found) return null;
 
         const { beat, chapterTitle } = found;
         const fromFrame = Math.max(0, Math.round((entry.start_ms / 1000) * fps));
-        const durationFrames = Math.max(1, Math.round((entry.duration_ms / 1000) * fps));
+        const nextEntry = idx < manifest.beats.length - 1 ? manifest.beats[idx + 1] : null;
+        const nextFromFrame = nextEntry
+          ? Math.max(fromFrame + 1, Math.round((nextEntry.start_ms / 1000) * fps))
+          : null;
+
+        // Sem tela preta entre beats: estende o beat até o início exato do próximo beat,
+        // exceto quando há black_beat_after=true (único preto permitido: 800ms antes da pergunta central).
+        const rawDurationFrames = Math.max(1, Math.round((entry.duration_ms / 1000) * fps));
+        const durationFrames =
+          !entry.black_beat_after && nextFromFrame !== null
+            ? Math.max(rawDurationFrames, nextFromFrame - fromFrame)
+            : rawDurationFrames;
         const blackFrames = entry.black_beat_after
           ? Math.max(1, Math.round((entry.black_beat_silence_ms / 1000) * fps))
           : 0;

@@ -162,12 +162,14 @@ export const QuoteCard: React.FC<QuoteCardProps> = ({ beat }) => {
           <div
             style={{
               color: "#FFFFFF",
-              fontSize: 42,
-              lineHeight: 1.36,
-              fontStyle: "italic",
+              fontSize: 36,
+              lineHeight: 1.4,
+              fontStyle: beat.media.visual_props?.literal_quote ? "italic" : "normal",
             }}
           >
-            “{beat.narration_text}”
+            {beat.media.visual_props?.literal_quote
+              ? `“${beat.media.visual_props.literal_quote}”`
+              : beat.narration_text}
           </div>
 
           <div

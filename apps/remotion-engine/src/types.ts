@@ -131,6 +131,7 @@ export interface BeatVisualProps {
   brand_tags?: string[];
   map_route_labels?: string[];
   source_override?: string | null;
+  literal_quote?: string | null;
 }
 
 export interface BeatMedia {
